@@ -133,6 +133,6 @@ Outputs:
         - PublicIp
 
   SecurityGroupId:
-    Description: Security Group da EC2 # teste
+    Description: Security Group da EC2 # teste2
     Value:
       Ref: EC2SecurityGroup
