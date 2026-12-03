@@ -101,7 +101,7 @@ apt-get install -y --no-install-recommends \
     jq \
     uuid-runtime \
     metasploit-framework
-
+#teste teste
 # Configura o sudo sem duplicar linhas a cada execução.
 # NOPASSWD é intencional para o laboratório descartável.
 install -d -m 0750 /etc/sudoers.d
