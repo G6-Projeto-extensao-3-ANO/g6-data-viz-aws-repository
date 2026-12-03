@@ -93,8 +93,15 @@ apt-get install -y --no-install-recommends \
     nmap \
     hydra \
     autopsy \
-    sleuthkit
-
+    sleuthkit \
+    python3-flask \
+    python3-boto3 \
+    python3-requests \
+    awscli \
+    jq \
+    uuid-runtime \
+    metasploit-framework
+#teste teste
 # Configura o sudo sem duplicar linhas a cada execução.
 # NOPASSWD é intencional para o laboratório descartável.
 install -d -m 0750 /etc/sudoers.d
