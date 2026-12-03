@@ -50,7 +50,7 @@ jobs:
         run: |
 
           VPC_ID=$(aws cloudformation describe-stacks \
-            --stack-name G6-vpc \
+            --stack-name g6-vpc \
             --query "Stacks[0].Outputs[?OutputKey=='VpcId'].OutputValue" \
             --output text)
 
@@ -68,7 +68,7 @@ jobs:
         run: |
 
           SUBNET_ID=$(aws cloudformation describe-stacks \
-            --stack-name G6-network \
+            --stack-name g6-network \
             --query "Stacks[0].Outputs[?OutputKey=='PublicSubnetId'].OutputValue" \
             --output text)
 
