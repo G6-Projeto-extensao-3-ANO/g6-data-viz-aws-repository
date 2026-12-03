@@ -1,75 +1,83 @@
-services:
+  services:
 
-  kali-lab:
-    build:
-      context: ./kali
-      dockerfile: Dockerfile
-    container_name: kali-lab
-    privileged: true
-    shm_size: 512m
-    ports:
-      - "6901:6901"
-    environment:
-      VNC_PW: urubu100
-    networks:
-      - monitoring
-      - app-network
-    restart: unless-stopped
+    kali-lab:
+      build:
+        context: ./kali
+        dockerfile: Dockerfile
+      container_name: kali-lab
+      privileged: true
+      shm_size: 512m
+      ports:
+        - "6901:6901"
+      environment:
+        VNC_PW: urubu100
+      volumes:
+        - ./kali/scripts:/home/kasm-user/scripts
+        - ./kali/aws-creds:/home/kasm-user/.aws
+      networks:
+        - monitoring
+        - app-network
+      restart: unless-stopped
 
-  prometheus:
-    image: prom/prometheus
-    container_name: prometheus
-    volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-    networks:
-      - app-network
-      - monitoring
+    prometheus:
+      image: prom/prometheus
+      container_name: prometheus
+      volumes:
+        - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      networks:
+        - app-network
+        - monitoring
 
-  grafana_app:  
-    image: grafana/grafana-oss:latest
-    container_name: grafana_app
-    restart: always
-    ports:
-      - "3000:3000"
-    env_file:
-    - .env
-    environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_APP_USER}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_APP_PASSWORD}
-    volumes:
-      - grafana_data_app:/var/lib/grafana
-      - ./grafana/app/provisioning:/etc/grafana/provisioning
-      - ./grafana/app/dashboards:/var/lib/grafana/dashboards
-    networks:
-      - app-network
+    node-exporter:
+      image: prom/node-exporter:latest
+      ports:
+        - "9100:9100"
 
-  grafana_sec:  
-    image: grafana/grafana-oss:latest
-    container_name: grafana_sec
-    restart: always
-    ports:
-      - "3333:3000"
-    env_file:
-    - .env
-    environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_SEC_USER}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SEC_PASSWORD}
-    volumes:
-      - grafana_data_sec:/var/lib/grafana
-      - ./grafana/sec/provisioning:/etc/grafana/provisioning
-      - ./grafana/sec/dashboards:/var/lib/grafana/dashboards
-    depends_on:
-      - prometheus
-    networks:
-      - monitoring
+    grafana_app:  
+      image: grafana/grafana-oss:latest
+      container_name: grafana_app
+      restart: always
+      ports:
+        - "3000:3000"
+      env_file:
+      - .env
+      environment:
+        GF_SECURITY_ADMIN_USER: ${GRAFANA_APP_USER}
+        GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_APP_PASSWORD}
+      volumes:
+        - grafana_data_app:/var/lib/grafana
+        - ./grafana/app/provisioning:/etc/grafana/provisioning
+        - ./grafana/app/dashboards:/var/lib/grafana/dashboards
+      networks:
+        - app-network
 
-volumes:
-  grafana_data_sec:
-  grafana_data_app:
+    grafana_sec:  
+      image: grafana/grafana-oss:latest
+      container_name: grafana_sec
+      restart: always
+      ports:
+        - "3333:3000"
+      env_file:
+      - .env
+      environment:
+        GF_SECURITY_ADMIN_USER: ${GRAFANA_SEC_USER}
+        GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SEC_PASSWORD}
+      volumes:
+        - grafana_data_sec:/var/lib/grafana
+        - ./grafana/sec/provisioning:/etc/grafana/provisioning
+        - ./grafana/sec/dashboards:/var/lib/grafana/dashboards
+      depends_on:
+        - prometheus
+      networks:
+        - monitoring
 
-networks:
-  app-network:
-    driver: bridge
+  volumes:
+    grafana_data_sec:
+    grafana_data_app:
 
-  monitoring:
-    driver: bridge
+  networks:
+    app-network:
+      driver: bridge
+
+    monitoring:
+      driver: bridge
