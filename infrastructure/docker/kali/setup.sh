@@ -25,9 +25,7 @@ find /etc/apt/sources.list.d \
     -maxdepth 1 -type f \
     -delete
 
-cat > /etc/apt/sources.list <<'EOF'
-deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware
-EOF
+: > /etc/apt/sources.list
 
 # Obtém e valida a chave oficial de assinatura do Kali.
 # Não desativa a validação GPG do APT.
