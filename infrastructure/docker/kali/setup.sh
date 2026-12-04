@@ -17,6 +17,8 @@ if ! id kasm-user >/dev/null 2>&1; then
     exit 1
 fi
 
+export DEBIAN_FRONTEND=noninteractive
+
 # A imagem deve utilizar somente os repositórios Kali Rolling.
 # Isso evita misturar versões de pacotes do Debian Unstable.
 mkdir -p /etc/apt/sources.list.d
@@ -25,6 +27,8 @@ find /etc/apt/sources.list.d \
     -maxdepth 1 -type f \
     -delete
 
+# [AJUSTE] sources.list vazio: o repositório é declarado só em kali.sources abaixo.
+# (Declarar nos dois gerava aviso de "configured multiple times".)
 : > /etc/apt/sources.list
 
 # Obtém e valida a chave oficial de assinatura do Kali.
@@ -74,66 +78,47 @@ gpg --batch --yes --dearmor \
 chmod 0644 /usr/share/keyrings/kali-archive-keyring.gpg
 
 # Usa a chave verificada explicitamente pelo repositório.
-# [LEVE] Somente "main": índice de pacotes menor.
 cat > /etc/apt/sources.list.d/kali.sources <<'EOF'
 Types: deb
 URIs: http://http.kali.org/kali/
 Suites: kali-rolling
-Components: main
+Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/kali-archive-keyring.gpg
 EOF
 
-export DEBIAN_FRONTEND=noninteractive
-
-# [LEVE] Sem traduções, sem recommends/suggests e com retry em falhas de rede.
-cat > /etc/apt/apt.conf.d/99lean <<'EOF'
-APT::Install-Recommends "false";
-APT::Install-Suggests "false";
-Acquire::Languages "none";
-Acquire::Retries "3";
-EOF
-
-# [2024] Sem full-upgrade: mantém a base do Kasm (desktop, wallpapers, temas)
-# na versão original. O apt só atualiza o que os pacotes abaixo exigirem.
-# --force-overwrite é rede de segurança caso alguma dependência traga um
-# arquivo que já pertença a outro pacote da base.
+# Atualiza o índice e instala apenas os pacotes necessários.
 apt-get update
 
-APT_OPTS=(
-    -y
-    --no-install-recommends
-    -o Dpkg::Options::="--force-confdef"
-    -o Dpkg::Options::="--force-confold"
-    -o Dpkg::Options::="--force-overwrite"
-)
-
-# Instala apenas as ferramentas de rede/segurança e suporte a venv (sem autopsy/sleuthkit que quebram dependências gráficas)
-# [LEVE] awscli saiu do apt (vai pelo pip no venv).
-apt-get install "${APT_OPTS[@]}" \
+apt-get install -y --no-install-recommends \
     sudo \
     nano \
     nmap \
     hydra \
+    autopsy \
+    sleuthkit
+
+# =========================================================================
+# [EXTRAS] Necessários para o que o workflow executa no kali-lab
+# (api_ingestao.py e simulador_poison.py). Se não precisar, apague este bloco.
+# =========================================================================
+apt-get install -y --no-install-recommends \
     mosquitto-clients \
     jq \
     uuid-runtime \
     curl \
     ca-certificates \
-    gnupg \
     python3-venv \
     python3-pip
 
-# [LEVE] Metasploit separado: se falhar, o log mostra claramente que foi ele.
-apt-get install "${APT_OPTS[@]}" metasploit-framework
+apt-get install -y --no-install-recommends metasploit-framework
 
-# Isola as bibliotecas Python em /opt/venv para não conflitar com o Python do sistema
-# [LEVE] awscli instalado pelo pip, no lugar do pacote apt.
 python3 -m venv /opt/venv
 /opt/venv/bin/pip install --no-cache-dir flask boto3 paho-mqtt requests awscli
 
 ln -sf /opt/venv/bin/python3 /usr/local/bin/python3
 ln -sf /opt/venv/bin/pip /usr/local/bin/pip
 ln -sf /opt/venv/bin/aws /usr/local/bin/aws
+# =========================================================================
 
 # Configura o sudo sem duplicar linhas a cada execução.
 # NOPASSWD é intencional para o laboratório descartável.
@@ -151,10 +136,9 @@ visudo -cf /etc/sudoers
 mkdir -p /home/kasm-user
 chown -R 1000:1000 /home/kasm-user
 
-# [LEVE] Limpeza final para reduzir o tamanho da imagem.
-apt-get autoremove -y
+# Limpeza para reduzir o tamanho da imagem.
 apt-get clean
-rm -rf /var/lib/apt/lists/* /var/cache/apt/* /root/.cache
+rm -rf /var/lib/apt/lists/* /root/.cache
 
 echo "========================================="
 echo "Configuração concluída"
