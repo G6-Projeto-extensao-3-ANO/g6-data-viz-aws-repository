@@ -104,7 +104,6 @@ apt-get install -y --no-install-recommends \
 apt-get install -y --no-install-recommends \
     mosquitto-clients \
     jq \
-    uuid-runtime \
     curl \
     ca-certificates \
     python3-venv \
