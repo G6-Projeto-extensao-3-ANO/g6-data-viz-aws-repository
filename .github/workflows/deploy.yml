@@ -310,7 +310,7 @@ jobs:
             --parameters 'commands=[
               "cd /home/ubuntu/infrastructure/docker",
               "docker compose down || true",
-              "docker compose up -d --pull always"
+              "docker compose up -d --build --pull always"
             ]' \
             --query "Command.CommandId" \
             --output text)
@@ -497,3 +497,28 @@ jobs:
             --instance-id "$INSTANCE_ID" \
             --query "StandardOutputContent" \
             --output text
+      
+      - name: Iniciar API de Ingestão e Simulador no Kali
+        run: |
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
+            --document-name "AWS-RunShellScript" \
+            --parameters 'commands=[
+              "mkdir -p /home/ubuntu/infrastructure/docker/kali/scripts/logs",
+              "docker exec kali-lab pkill -f api_ingestao.py || true",
+              "docker exec -d kali-lab bash -c \"python3 /home/kasm-user/scripts/api_ingestao.py > /home/kasm-user/scripts/logs/api_ingestao.log 2>&1\"",
+              "sleep 3",
+              "docker exec kali-lab bash -o pipefail -c \"python3 /home/kasm-user/scripts/simulador_poison.py | tee /home/kasm-user/scripts/logs/simulador.log\""
+            ]' \
+            --query "Command.CommandId" \
+            --output text)
+
+          aws ssm wait command-executed \
+            --command-id "$COMMAND_ID" \
+            --instance-id "${{ steps.instance.outputs.instance_id }}"
+
+          aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "${{ steps.instance.outputs.instance_id }}" \
+            --query "StandardOutputContent" \
+            --output text 
