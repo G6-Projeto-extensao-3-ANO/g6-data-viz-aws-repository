@@ -98,8 +98,7 @@ apt-get install -y --no-install-recommends \
     mosquitto-clients \
     awscli \
     jq \
-    uuid-runtime \
-    metasploit-framework
+    uuid-runtime
 #teste teste
 # Configura o sudo sem duplicar linhas a cada execução.
 # NOPASSWD é intencional para o laboratório descartável.
