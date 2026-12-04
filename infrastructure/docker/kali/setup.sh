@@ -85,21 +85,36 @@ EOF
 # Atualiza o índice e instala apenas os pacotes necessários.
 apt-get update
 
+export DEBIAN_FRONTEND=noninteractive
+
+# Atualiza o índice e alinha a base do sistema (libc6/dpkg) antes de instalar pacotes do Kali Rolling
+apt-get update
+apt-get full-upgrade -y \
+    -o Dpkg::Options::="--force-confdef" \
+    -o Dpkg::Options::="--force-confold"
+
+# Instala apenas as ferramentas de rede/segurança e suporte a venv (sem autopsy/sleuthkit que quebram dependências gráficas)
 apt-get install -y --no-install-recommends \
+    -o Dpkg::Options::="--force-confdef" \
+    -o Dpkg::Options::="--force-confold" \
     sudo \
     nano \
     nmap \
     hydra \
-    autopsy \
-    sleuthkit \
-    python3-boto3 \
-    python3-paho-mqtt \
-    python3-requests \
     mosquitto-clients \
     awscli \
     jq \
     uuid-runtime \
+    python3-venv \
+    python3-pip \
     metasploit-framework
+
+# Isola as bibliotecas Python em /opt/venv para não conflitar com o Python 3.14 do sistema
+python3 -m venv /opt/venv
+/opt/venv/bin/pip install --no-cache-dir flask boto3 paho-mqtt requests
+
+ln -sf /opt/venv/bin/python3 /usr/local/bin/python3
+ln -sf /opt/venv/bin/pip /usr/local/bin/pip
 #teste teste
 # Configura o sudo sem duplicar linhas a cada execução.
 # NOPASSWD é intencional para o laboratório descartável.
