@@ -85,7 +85,7 @@ EOF
 
 export DEBIAN_FRONTEND=noninteractive
 
-# [LEVE] Não baixa traduções, não instala recommends/suggests e tenta de novo em falhas de rede.
+# [LEVE] Sem traduções, sem recommends/suggests e com retry em falhas de rede.
 cat > /etc/apt/apt.conf.d/99lean <<'EOF'
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
@@ -93,18 +93,23 @@ Acquire::Languages "none";
 Acquire::Retries "3";
 EOF
 
-# [LEVE] Um único apt-get update (o original rodava duas vezes).
-# Atualiza o índice e alinha a base do sistema (libc6/dpkg) antes de instalar pacotes do Kali Rolling
+# [2024] Sem full-upgrade: mantém a base do Kasm (desktop, wallpapers, temas)
+# na versão original. O apt só atualiza o que os pacotes abaixo exigirem.
+# --force-overwrite é rede de segurança caso alguma dependência traga um
+# arquivo que já pertença a outro pacote da base.
 apt-get update
-apt-get full-upgrade -y \
-    -o Dpkg::Options::="--force-confdef" \
+
+APT_OPTS=(
+    -y
+    --no-install-recommends
+    -o Dpkg::Options::="--force-confdef"
     -o Dpkg::Options::="--force-confold"
+    -o Dpkg::Options::="--force-overwrite"
+)
 
 # Instala apenas as ferramentas de rede/segurança e suporte a venv (sem autopsy/sleuthkit que quebram dependências gráficas)
-# [LEVE] awscli saiu do apt (vai pelo pip no venv) e o metasploit é instalado em passo separado.
-apt-get install -y --no-install-recommends \
-    -o Dpkg::Options::="--force-confdef" \
-    -o Dpkg::Options::="--force-confold" \
+# [LEVE] awscli saiu do apt (vai pelo pip no venv).
+apt-get install "${APT_OPTS[@]}" \
     sudo \
     nano \
     nmap \
@@ -119,12 +124,9 @@ apt-get install -y --no-install-recommends \
     python3-pip
 
 # [LEVE] Metasploit separado: se falhar, o log mostra claramente que foi ele.
-apt-get install -y --no-install-recommends \
-    -o Dpkg::Options::="--force-confdef" \
-    -o Dpkg::Options::="--force-confold" \
-    metasploit-framework
+apt-get install "${APT_OPTS[@]}" metasploit-framework
 
-# Isola as bibliotecas Python em /opt/venv para não conflitar com o Python 3.14 do sistema
+# Isola as bibliotecas Python em /opt/venv para não conflitar com o Python do sistema
 # [LEVE] awscli instalado pelo pip, no lugar do pacote apt.
 python3 -m venv /opt/venv
 /opt/venv/bin/pip install --no-cache-dir flask boto3 paho-mqtt requests awscli
