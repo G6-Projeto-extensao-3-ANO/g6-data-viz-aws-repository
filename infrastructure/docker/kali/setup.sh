@@ -92,9 +92,10 @@ apt-get install -y --no-install-recommends \
     hydra \
     autopsy \
     sleuthkit \
-    python3-flask \
     python3-boto3 \
+    python3-paho-mqtt \
     python3-requests \
+    mosquitto-clients \
     awscli \
     jq \
     uuid-runtime \
