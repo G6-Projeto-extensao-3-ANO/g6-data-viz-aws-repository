@@ -143,9 +143,13 @@ jobs:
             "/opt/scripts/deploy.sh"
 
       # ---------------- Docker ----------------
+      - name: Preparar configuracao nao secreta do deploy
+        run: cp infrastructure/docker/.env.example infrastructure/docker/.env
+
       - name: Compactar Docker
         run: |
-          tar -czf docker.tar.gz infrastructure/docker/
+          tar --exclude='infrastructure/docker/.env' \
+            -czf docker.tar.gz infrastructure/docker/ infrastructure/athena/
           echo "Pacote Docker:"
           ls -lh docker.tar.gz
 
@@ -158,6 +162,8 @@ jobs:
             "tar -xzf /home/ubuntu/docker.tar.gz -C /home/ubuntu" \
             "chown -R ubuntu:ubuntu $DOCKER_DIR" \
             "rm -f /home/ubuntu/docker.tar.gz" \
+            "test -f $DOCKER_DIR/.env || cp $DOCKER_DIR/.env.example $DOCKER_DIR/.env" \
+            "chmod 600 $DOCKER_DIR/.env" \
             "echo '=== ARQUIVOS ENVIADOS ==='" \
             "find $DOCKER_DIR -maxdepth 3 -type f | sort"
 
@@ -171,7 +177,11 @@ jobs:
         run: |
           bash "$RUNNER_TEMP/ssm_run.sh" "Validar Compose" 300 \
             "cd $DOCKER_DIR" \
-            "docker compose config"
+            "docker compose config --quiet"
+
+      - name: Provisionar Athena
+        run: |
+          python3 infrastructure/athena/provisionar_athena.py
 
       - name: Executar Docker Compose
         run: |
@@ -192,7 +202,7 @@ jobs:
             'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 
       # ---------------- Hosts ----------------
-      - name: Atualizar hosts com IPs do Secrets Manager
+      - name: Atualizar host de TIG
         env:
           AWS_SECRET_ID: ${{ vars.AWS_SECRET_ID }}
         run: |
@@ -201,32 +211,23 @@ jobs:
             --query "SecretString" \
             --output text)
 
-          IP_MOSQUITTO=$(echo "$SECRET_JSON" | jq -er '.IP_MOSQUITTO')
           IP_TIG=$(echo "$SECRET_JSON" | jq -er '.IP_TIG')
 
-          for IP in "$IP_MOSQUITTO" "$IP_TIG"; do
-            if ! [[ "$IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-              echo "::error::IP invalido: $IP"
-              exit 1
-            fi
-          done
-
-          echo "IP_MOSQUITTO: $IP_MOSQUITTO"
+          if ! [[ "$IP_TIG" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+            echo "::error::IP invalido para TIG"
+            exit 1
+          fi
           echo "IP_TIG: $IP_TIG"
 
-          bash "$RUNNER_TEMP/ssm_run.sh" "Atualizar hosts" 300 \
-            'sudo sed -i -e "/ mosquitto$/d" -e "/ tig$/d" /etc/hosts' \
-            "echo \"$IP_MOSQUITTO mosquitto\" | sudo tee -a /etc/hosts > /dev/null" \
+          bash "$RUNNER_TEMP/ssm_run.sh" "Atualizar host de TIG" 300 \
+            'sudo sed -i -e "/ tig$/d" /etc/hosts' \
             "echo \"$IP_TIG tig\" | sudo tee -a /etc/hosts > /dev/null" \
             "echo HOSTS ATUALIZADO" \
             "tail -n 10 /etc/hosts"
 
-      # ---------------- Kali ----------------
-      - name: Iniciar API de Ingestão e Simulador no Kali
+      - name: Verificar saúde da API e logs do simulador
         run: |
-          bash "$RUNNER_TEMP/ssm_run.sh" "Kali API e simulador" 1800 \
-            "mkdir -p $DOCKER_DIR/kali/scripts/logs" \
-            "docker exec kali-lab pkill -f api_ingestao.py || true" \
-            'docker exec -d kali-lab bash -c "python3 /home/kasm-user/scripts/api_ingestao.py > /home/kasm-user/scripts/logs/api_ingestao.log 2>&1"' \
-            "sleep 3" \
-            'docker exec kali-lab bash -o pipefail -c "python3 /home/kasm-user/scripts/simulador_poison.py | tee /home/kasm-user/scripts/logs/simulador.log"'
+          bash "$RUNNER_TEMP/ssm_run.sh" "Verificar ingestao" 300 \
+            "cd $DOCKER_DIR" \
+            "docker compose exec -T api_ingestao python3 -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5).read().decode())\"" \
+            "docker compose logs --tail=30 simulador"

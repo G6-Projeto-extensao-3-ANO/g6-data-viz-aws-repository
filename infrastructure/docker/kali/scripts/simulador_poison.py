@@ -1,116 +1,37 @@
-import os
 import json
+import os
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime, timezone
 
+from config import load_environment, load_telemetry_dataset
 
-TOPICO = "clientes/CLIENTE_001/veiculos/CAR_001/telemetria"
-MQTT_HOST = os.getenv("MQTT_HOST", "mosquitto")
-MQTT_PORT = os.getenv("MQTT_PORT", "1883")
-SESSAO_ID = os.getenv("SESSAO_ID", str(uuid.uuid4()))
+load_environment()
 
-PONTOS = [
-    (162, 112, 18, "Descida do Lago"),
-    (140, 119, 19, "Descida do Lago"),
-    (99999, -99999, 999, "Pinheirinho; cat /etc/passwd #"),
-    (116, 134, 21, "<script>alert('XSS_TELEMETRIA')</script>"),
-    (128, 141, 22, "Pinheirinho"),
-]
-
-# Índices 0 e 1 = telemetria normal (baseline)
-# Índices 2, 3 e 4 = data poisoning (valores extremos, físicos impossíveis e falha de correlação tensão/pressão)
-LEITURAS = {
-    "pressao_oleo": [
-        (4.63, 2.352),
-        (4.67, 2.368),
-        (-15.0, 2.324),  # Pressão negativa impossível com tensão de sensor normal
-        (999.99, 99.9),  # Pico extremo (Data Poisoning)
-        (0.0, 4.95),  # Sensor saturado (5V) reportando 0 bar
-    ],
-    "temperatura_arrefecimento": [
-        (96.37, 137.128),
-        (95.99, 136.984),
-        (99999.99, 137.006),  # Temperatura absurda (corrompe média estatística)
-        (-273.15, 0.0),  # Zero absoluto
-        (850.5, 9999.9),  # Superaquecimento forjado
-    ],
-    "rpm_motor": [
-        5546,
-        5512,
-        999999,  # RPM impossível para motor a combustão
-        -8500,  # Rotação negativa
-        0,  # Motor desligado em alta velocidade
-    ],
-    "pneus": {
-        "de": [
-            (93.79, 2.0, 2.1),
-            (92.7, 1.99, 2.092),
-            (9999.9, -5.0, 2.084),
-            (91.53, 85.0, 9.9),
-            (-50.0, 0.0, 0.0),
-        ],
-        "dd": [
-            (93.37, 2.0, 2.1),
-            (94.17, 2.01, 2.108),
-            (93.05, 2.0, 2.1),
-            (93.78, 2.01, 2.108),
-            (92.28, 1.99, 2.092),
-        ],
-        "te": [
-            (95.08, 2.03, 2.124),
-            (95.05, 2.02, 2.116),
-            (94.87, 2.03, 2.124),
-            (93.2, 2.0, 2.1),
-            (93.36, 2.01, 2.108),
-        ],
-        "td": [
-            (96.04, 2.03, 2.124),
-            (94.8, 2.01, 2.108),
-            (94.82, 2.01, 2.108),
-            (95.59, 2.03, 2.124),
-            (93.86, 2.0, 2.1),
-        ],
-    },
-    "freios": {
-        "de": [499.73, 513.33, 99999.99, -500.0, 495.58],
-        "dd": [500.05, 513.85, 505.53, 499.6, 494.79],
-        "te": [429.93, 444.19, 434.36, 428.5, 424.33],
-        "td": [430.5, 445.1, 435.51, 429.57, 424.53],
-    },
-}
-
-SENSORES_PNEU = {
-    "de": "STTP_DE",
-    "dd": "STTP_DD",
-    "te": "STTP_TE",
-    "td": "STTP_TD",
-}
-
-SENSORES_FREIO = {
-    "de": "STF_DE",
-    "dd": "STF_DD",
-    "te": "STF_TE",
-    "td": "STF_TD",
-}
+MQTT_HOST = os.getenv("MQTT_HOST")
+MQTT_PORT = os.getenv("MQTT_PORT")
+MQTT_TOPIC = os.getenv("MQTT_TOPIC")
+TRANSPORT = os.getenv("SIMULATOR_TRANSPORT", "http").lower()
+API_URL = os.getenv("API_URL")
+INTERVAL_SECONDS = int(os.getenv("SIMULATOR_INTERVAL_SECONDS", "300"))
+REPEAT = os.getenv("SIMULATOR_REPEAT", "true").lower() in {"1", "true", "yes"}
+SESSION_ID = os.getenv("SESSAO_ID", str(uuid.uuid4()))
+DATASET = load_telemetry_dataset()
 
 
 def gerar_evento(indice):
-    agora_utc = datetime.now(timezone.utc)
-    timestamp_evento = agora_utc.isoformat(timespec="milliseconds")
-
-    x, y, indice_ponto, trecho = PONTOS[indice]
-    pressao_oleo, tensao_oleo = LEITURAS["pressao_oleo"][indice]
-    temperatura_arrefecimento, resistencia_pt100 = LEITURAS[
-        "temperatura_arrefecimento"
-    ][indice]
-
+    amostra = DATASET["samples"][indice]
+    sensores = DATASET["sensores"]
+    agora = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
     pneus = {}
     freios = {}
-    for posicao, sensor_id in SENSORES_PNEU.items():
-        temperatura, pressao, tensao = LEITURAS["pneus"][posicao][indice]
+
+    for posicao, sensor_id in sensores["pneus"].items():
+        temperatura, pressao, tensao = amostra["pneus"][posicao]
         pneus[posicao] = {
             "sensor_id": sensor_id,
             "temperatura_pneu_c": temperatura,
@@ -118,60 +39,77 @@ def gerar_evento(indice):
             "tensao_pressao_v": tensao,
         }
 
-    for posicao, sensor_id in SENSORES_FREIO.items():
+    for posicao, sensor_id in sensores["freios"].items():
         freios[posicao] = {
             "sensor_id": sensor_id,
-            "temperatura_freio_c": LEITURAS["freios"][posicao][indice],
+            "temperatura_freio_c": amostra["freios"][posicao],
         }
 
-    cenario = "normal" if indice < 2 else "data_poisoning"
+    pressao_oleo, tensao_oleo = amostra["pressao_oleo"]
+    temperatura_arrefecimento, resistencia_pt100 = amostra[
+        "temperatura_arrefecimento"
+    ]
+    geolocalizacao = amostra["geolocalizacao"].copy()
+    geolocalizacao["pista"] = DATASET["pista"]
+    geolocalizacao["total_pontos"] = DATASET["total_pontos"]
 
     return {
-        "registrado_em": timestamp_evento,
-        "evento": "publicado_mqtt",
-        "topico": TOPICO,
-        "payload": {
-            "schema_version": 1,
-            "sessao_id": SESSAO_ID,
-            "sequencia": 19 + indice,
-            "timestamp": timestamp_evento,
-            "cliente_id": "CLIENTE_001",
-            "veiculo_id": "CAR_002",
-            "cenario": cenario,
-            "volta": 1,
-            "geolocalizacao": {
-                "sistema": "cartesiano_xy",
-                "pista": "interlagos",
-                "x": x,
-                "y": y,
-                "indice_ponto": indice_ponto,
-                "total_pontos": 43,
-                "trecho": trecho,
+        "schema_version": 1,
+        "sessao_id": SESSION_ID,
+        "sequencia": DATASET["sequencia_inicial"] + indice,
+        "timestamp": agora,
+        "cliente_id": DATASET["cliente_id"],
+        "veiculo_id": DATASET["veiculo_id"],
+        "cenario": amostra["cenario"],
+        "volta": DATASET["volta"],
+        "geolocalizacao": geolocalizacao,
+        "metricas": {
+            "pressao_oleo": {
+                "sensor_id": sensores["pressao_oleo"],
+                "pressao_oleo_bar": pressao_oleo,
+                "tensao_sensor_v": tensao_oleo,
             },
-            "metricas": {
-                "pressao_oleo": {
-                    "sensor_id": "SPO",
-                    "pressao_oleo_bar": pressao_oleo,
-                    "tensao_sensor_v": tensao_oleo,
-                },
-                "temperatura_arrefecimento": {
-                    "sensor_id": "STA",
-                    "temperatura_arrefecimento_c": temperatura_arrefecimento,
-                    "resistencia_pt100_ohm": resistencia_pt100,
-                },
-                "rpm_motor": {
-                    "sensor_id": "RPM_001",
-                    "rotacao_motor_rpm": LEITURAS["rpm_motor"][indice],
-                },
-                "temperatura_pressao_pneu": pneus,
-                "temperatura_freio": freios,
+            "temperatura_arrefecimento": {
+                "sensor_id": sensores["temperatura_arrefecimento"],
+                "temperatura_arrefecimento_c": temperatura_arrefecimento,
+                "resistencia_pt100_ohm": resistencia_pt100,
             },
+            "rpm_motor": {
+                "sensor_id": sensores["rpm_motor"],
+                "rotacao_motor_rpm": amostra["rpm_motor"],
+            },
+            "temperatura_pressao_pneu": pneus,
+            "temperatura_freio": freios,
         },
     }
 
 
-def publicar_evento(evento):
-    payload = json.dumps(evento["payload"], ensure_ascii=False)
+def publicar_http(evento):
+    if not API_URL:
+        raise ValueError("API_URL deve ser configurada para transporte HTTP.")
+    requisicao = urllib.request.Request(
+        API_URL,
+        data=json.dumps(evento, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(requisicao, timeout=10) as resposta:
+        if resposta.status != 201:
+            raise RuntimeError(f"API respondeu HTTP {resposta.status}.")
+        status = resposta.read().decode("utf-8")
+    print(
+        f"Publicado via HTTP [{evento['cenario']}] "
+        f"sequencia={evento['sequencia']} sessao_id={SESSION_ID} "
+        f"resposta={status}",
+        flush=True,
+    )
+
+
+def publicar_mqtt(evento):
+    if not MQTT_HOST or not MQTT_PORT or not MQTT_TOPIC:
+        raise ValueError(
+            "MQTT_HOST, MQTT_PORT e MQTT_TOPIC devem ser configurados."
+        )
     comando = [
         "mosquitto_pub",
         "-h",
@@ -179,52 +117,68 @@ def publicar_evento(evento):
         "-p",
         MQTT_PORT,
         "-t",
-        TOPICO,
+        MQTT_TOPIC,
         "-q",
         "1",
         "-m",
-        payload,
+        json.dumps(evento, ensure_ascii=False),
     ]
-
     try:
         subprocess.run(comando, check=True, capture_output=True, text=True, timeout=5)
-    except FileNotFoundError:
-        print(
-            "Erro: mosquitto_pub não está instalado; instale mosquitto-clients.",
-            file=sys.stderr,
-            flush=True,
-        )
-        return False
-    except subprocess.TimeoutExpired:
-        print(
-            f"Erro: timeout ao conectar/publicar em {MQTT_HOST}:{MQTT_PORT}.",
-            file=sys.stderr,
-            flush=True,
-        )
-        return False
-    except subprocess.CalledProcessError as erro:
-        detalhe = erro.stderr.strip() or str(erro)
-        print(
-            f"Erro ao publicar em {MQTT_HOST}:{MQTT_PORT}: {detalhe}",
-            file=sys.stderr,
-            flush=True,
-        )
-        return False
+    except FileNotFoundError as error:
+        raise RuntimeError("mosquitto_pub nao esta instalado.") from error
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(
+            f"Timeout ao conectar/publicar em {MQTT_HOST}:{MQTT_PORT}."
+        ) from error
+    except subprocess.CalledProcessError as error:
+        detalhe = error.stderr.strip() or str(error)
+        raise RuntimeError(
+            f"Falha ao publicar em {MQTT_HOST}:{MQTT_PORT}: {detalhe}"
+        ) from error
 
     print(
-        f"Publicado [{evento['payload']['cenario']}] "
-        f"timestamp={evento['payload']['timestamp']} "
-        f"sequencia={evento['payload']['sequencia']} "
-        f"sessao_id={SESSAO_ID}",
+        f"Publicado via MQTT [{evento['cenario']}] "
+        f"sequencia={evento['sequencia']} sessao_id={SESSION_ID}",
         flush=True,
     )
-    return True
+
+
+def publicar_evento(evento):
+    if TRANSPORT == "http":
+        publicar_http(evento)
+    elif TRANSPORT == "mqtt":
+        publicar_mqtt(evento)
+    else:
+        raise ValueError("SIMULATOR_TRANSPORT deve ser 'http' ou 'mqtt'.")
+
+
+def main():
+    if not DATASET.get("samples"):
+        raise ValueError("O dataset nao contem amostras de telemetria.")
+    if INTERVAL_SECONDS < 0:
+        raise ValueError("SIMULATOR_INTERVAL_SECONDS nao pode ser negativo.")
+
+    print(f"Iniciando sessao de telemetria: {SESSION_ID}", flush=True)
+    while True:
+        for indice in range(len(DATASET["samples"])):
+            try:
+                publicar_evento(gerar_evento(indice))
+            except (
+                OSError,
+                RuntimeError,
+                ValueError,
+                urllib.error.URLError,
+            ) as error:
+                print(f"Erro ao publicar telemetria: {error}", file=sys.stderr)
+                return 1
+            if indice < len(DATASET["samples"]) - 1:
+                time.sleep(2)
+
+        if not REPEAT:
+            return 0
+        time.sleep(INTERVAL_SECONDS)
 
 
 if __name__ == "__main__":
-    print(f"Iniciando sessão de telemetria: {SESSAO_ID}", flush=True)
-    for indice in range(len(PONTOS)):
-        if not publicar_evento(gerar_evento(indice)):
-            sys.exit(1)
-        if indice < len(PONTOS) - 1:
-            time.sleep(2)
+    raise SystemExit(main())

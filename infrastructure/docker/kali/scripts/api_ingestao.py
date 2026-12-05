@@ -8,17 +8,33 @@ import time
 import boto3
 import paho.mqtt.client as mqtt
 from botocore.exceptions import BotoCoreError, ClientError
+from flask import Flask, jsonify, request
+
+from config import classificar_status, load_environment, load_telemetry_dataset
+
+load_environment()
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
-REGIAO = os.getenv("AWS_DEFAULT_REGION", "us-east-1")
-NOME_BUCKET = os.getenv("S3_BUCKET_NAME", "g6-03-bucket-raw")
-PREFIXO_S3 = os.getenv("S3_BUCKET_PREFIX", "dev-sec-ops/raw")
-MQTT_HOST = os.getenv("MQTT_HOST", "mosquitto")
+REGIAO = os.getenv("AWS_DEFAULT_REGION")
+NOME_BUCKET = os.getenv("S3_BUCKET_NAME")
+PREFIXO_S3 = os.getenv("S3_BUCKET_PREFIX", "").strip("/")
+MQTT_HOST = os.getenv("MQTT_HOST")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-MQTT_TOPICO = os.getenv("MQTT_TOPIC", "clientes/+/veiculos/+/telemetria")
+MQTT_TOPICO = os.getenv("MQTT_TOPIC")
+MQTT_CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "api-ingestao")
+API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_PORT = int(os.getenv("API_PORT", "5000"))
+INGESTION_MODE = os.getenv("INGESTION_MODE", "http").lower()
+
+if not REGIAO:
+    raise ValueError("AWS_DEFAULT_REGION deve ser configurada em runtime.")
+if not NOME_BUCKET:
+    raise ValueError("S3_BUCKET_NAME deve ser configurado em runtime.")
 
 s3_client = boto3.client("s3", region_name=REGIAO)
 logger = logging.getLogger("mqtt_ingestion")
+dataset = load_telemetry_dataset()
+app = Flask(__name__)
 
 
 class JsonFormatter(logging.Formatter):
@@ -65,8 +81,10 @@ def registrar(evento, nivel, mensagem, *, exc_info=False, **contexto):
 def salvar_telemetria(dados):
     agora = datetime.datetime.now(datetime.timezone.utc)
     dados["timestamp_ingestao"] = agora.isoformat()
+    dados["status"] = classificar_status(dados, dataset)
 
-    caminho_s3 = f"{PREFIXO_S3}/telemetria_{agora.strftime('%Y%m%d%H%M%S%f')}.json"
+    nome_arquivo = f"telemetria_{agora.strftime('%Y%m%d%H%M%S%f')}.json"
+    caminho_s3 = f"{PREFIXO_S3}/{nome_arquivo}" if PREFIXO_S3 else nome_arquivo
     s3_client.put_object(
         Bucket=NOME_BUCKET,
         Key=caminho_s3,
@@ -272,6 +290,61 @@ def falha_conexao(client, estado):
 
 
 def main():
+    if INGESTION_MODE == "mqtt":
+        return main_mqtt()
+    if INGESTION_MODE != "http":
+        raise ValueError("INGESTION_MODE deve ser 'http' ou 'mqtt'.")
+
+    configurar_logging()
+    registrar(
+        "ingestion.starting",
+        logging.INFO,
+        "Iniciando API HTTP de ingestão",
+        s3_bucket=NOME_BUCKET,
+        s3_prefix=PREFIXO_S3,
+        aws_region=REGIAO,
+    )
+    app.run(host=API_HOST, port=API_PORT, threaded=True)
+    return 0
+
+
+@app.get("/health")
+def healthcheck():
+    return jsonify({"status": "ok"}), 200
+
+
+@app.post("/telemetria")
+def ingerir_http():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"error": "Payload JSON deve ser um objeto."}), 400
+
+    try:
+        caminho_s3 = salvar_telemetria(dados)
+    except (BotoCoreError, ClientError) as erro:
+        registrar(
+            "s3.write_failed",
+            logging.ERROR,
+            "Falha ao persistir telemetria recebida por HTTP",
+            exc_info=True,
+            error=str(erro),
+        )
+        return jsonify({"error": "Falha ao persistir telemetria."}), 503
+
+    registrar(
+        "s3.write_succeeded",
+        logging.INFO,
+        "Telemetria HTTP persistida no S3",
+        s3_key=caminho_s3,
+        status=dados["status"],
+    )
+    return jsonify({"s3_key": caminho_s3, "status": dados["status"]}), 201
+
+
+def main_mqtt():
+    if not MQTT_HOST or not MQTT_TOPICO:
+        raise ValueError("MQTT_HOST e MQTT_TOPIC são obrigatórios no modo MQTT.")
+
     configurar_logging()
     estado = {"erro": None}
     registrar(
@@ -286,10 +359,9 @@ def main():
         s3_prefix=PREFIXO_S3,
         aws_region=REGIAO,
     )
-
     client = mqtt.Client(
         callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
-        client_id="api-ingestao",
+        client_id=MQTT_CLIENT_ID,
         clean_session=False,
         manual_ack=True,
     )
