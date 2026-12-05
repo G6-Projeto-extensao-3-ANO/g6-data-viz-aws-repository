@@ -109,15 +109,10 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - ../athena/athena.env
       - .env
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_APP_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_APP_PASSWORD:-admin}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-      GF_INSTALL_PLUGINS: grafana-athena-datasource
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_APP_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_APP_PASSWORD}
       GF_PROVISIONING_SUBSTITUTE_ENV_VARS: "true"
     volumes:
       - grafana_data_app:/var/lib/grafana

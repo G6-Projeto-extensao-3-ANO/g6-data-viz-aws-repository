@@ -40,7 +40,7 @@ do historico: rotacione chaves AWS e senhas que tenham sido versionadas antes.
 - O DDL Athena esta em `../athena/telemetria.sql`. O datasource provisionado
   `Athena-Metatron` usa `ATHENA_CATALOG`, `ATHENA_DATABASE`,
   `ATHENA_WORKGROUP` e `ATHENA_OUTPUT_LOCATION`.
-- O dashboard `Telemetria veicular - Athena` mantem os indicadores atuais
+- O dashboard `Telemetria veicular - Athena (SEC)` mantem os indicadores atuais
   filtrados por `status = 'OK'`; os dados `SUSPECT` aparecem no painel de
   eventos suspeitos.
 
@@ -60,13 +60,14 @@ Confirme o endpoint da API e o estado dos containers:
 
 ```bash
 docker compose -f infrastructure/docker/compose.yml ps
-curl http://localhost:3000/api/health
+curl http://localhost:3333/api/health
 ```
 
-No Grafana, acesse `http://localhost:3000`, abra **Connections > Data sources**
-e teste `Athena-Metatron`. O dashboard de telemetria deve aparecer na pagina
-inicial. O Grafana usa o usuario/senha definidos no `.env`; altere os valores
-de exemplo antes de expor as portas do servico.
+Para as metricas veiculares, acesse `http://localhost:3333`, abra **Connections
+> Data sources** e teste `Athena-Metatron`. O dashboard de telemetria deve
+aparecer no Grafana sec. O `grafana_app` na porta 3000 conserva seu datasource
+e seus dashboards anteriores; as credenciais AWS agora sao lidas do `.env`, em
+vez de ficarem gravadas no YAML.
 
 Os botoes/consultas Athena incorrem custo de varredura S3. Use faixas de tempo
 pequenas e mantenha o bucket de resultados configurado.

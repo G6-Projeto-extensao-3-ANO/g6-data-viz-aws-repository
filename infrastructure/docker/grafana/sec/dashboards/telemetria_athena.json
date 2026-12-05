@@ -271,7 +271,7 @@
     "from": "now-24h",
     "to": "now"
   },
-  "title": "Telemetria veicular - Athena",
+  "title": "Telemetria veicular - Athena (SEC)",
   "uid": "telemetria-athena",
   "version": 1
 }

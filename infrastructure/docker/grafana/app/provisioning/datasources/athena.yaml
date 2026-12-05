@@ -1,18 +1,21 @@
 apiVersion: 1
 
 datasources:
-  - name: Athena-Metatron
+  - name: Athena
     type: grafana-athena-datasource
     access: proxy
-    uid: athena-metatron
-    isDefault: true
 
     jsonData:
-      authType: default
-      defaultRegion: ${AWS_DEFAULT_REGION}
-      catalog: ${ATHENA_CATALOG}
-      database: ${ATHENA_DATABASE}
-      workgroup: ${ATHENA_WORKGROUP}
-      outputLocation: ${ATHENA_OUTPUT_LOCATION}
+      authType: keys
+      defaultRegion: us-east-1
+      catalog: AwsDataCatalog
+      database: confeitaria_db
+      workgroup: confeitaria-athena
+      outputLocation: s3://s3-confeitaria-nocelli-raw/athena-results/
+
+    secureJsonData:
+      accessKey: ${AWS_ACCESS_KEY_ID}
+      secretKey: ${AWS_SECRET_ACCESS_KEY}
+      sessionToken: ${AWS_SESSION_TOKEN}
 
     editable: true
