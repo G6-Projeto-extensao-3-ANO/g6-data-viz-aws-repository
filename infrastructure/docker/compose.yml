@@ -11,10 +11,87 @@ services:
       - "6901:6901"
     environment:
       VNC_PW: urubu100
+    env_file:
+      - ../athena/athena.env
     networks:
       - monitoring
       - app-network
     restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - mosquitto_data:/mosquitto/data
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  api_ingestao:
+    build:
+      context: ./kali
+      dockerfile: Dockerfile
+    container_name: api_ingestao
+    command: ["python3", "/home/kasm-user/scripts/api_ingestao.py"]
+    env_file:
+      - ../athena/athena.env
+      - .env
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      INGESTION_MODE: http
+    expose:
+      - "5000"
+    depends_on:
+      - mosquitto
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  mqtt_ingestor:
+    build:
+      context: ./kali
+      dockerfile: Dockerfile
+    container_name: mqtt_ingestor
+    command: ["python3", "/home/kasm-user/scripts/api_ingestao.py"]
+    env_file:
+      - ../athena/athena.env
+      - .env
+    environment:
+      INGESTION_MODE: mqtt
+    depends_on:
+      - mosquitto
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  simulador:
+    build:
+      context: ./kali
+      dockerfile: Dockerfile
+    container_name: simulador
+    command: ["python3", "/home/kasm-user/scripts/simulador_poison.py"]
+    env_file:
+      - ../athena/athena.env
+      - .env
+    depends_on:
+      api_ingestao:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: on-failure
 
   prometheus:
     image: prom/prometheus
@@ -32,10 +109,16 @@ services:
     ports:
       - "3000:3000"
     env_file:
-    - .env
+      - ../athena/athena.env
+      - .env
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_APP_USER}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_APP_PASSWORD}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_APP_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_APP_PASSWORD:-admin}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      GF_INSTALL_PLUGINS: grafana-athena-datasource
+      GF_PROVISIONING_SUBSTITUTE_ENV_VARS: "true"
     volumes:
       - grafana_data_app:/var/lib/grafana
       - ./grafana/app/provisioning:/etc/grafana/provisioning
@@ -50,10 +133,16 @@ services:
     ports:
       - "3333:3000"
     env_file:
-    - .env
+      - ../athena/athena.env
+      - .env
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_SEC_USER}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SEC_PASSWORD}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_SEC_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SEC_PASSWORD:-admin}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      GF_INSTALL_PLUGINS: grafana-athena-datasource
+      GF_PROVISIONING_SUBSTITUTE_ENV_VARS: "true"
     volumes:
       - grafana_data_sec:/var/lib/grafana
       - ./grafana/sec/provisioning:/etc/grafana/provisioning
@@ -66,6 +155,7 @@ services:
 volumes:
   grafana_data_sec:
   grafana_data_app:
+  mosquitto_data:
 
 networks:
   app-network:

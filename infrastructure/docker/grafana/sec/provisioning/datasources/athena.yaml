@@ -1,0 +1,15 @@
+apiVersion: 1
+
+datasources:
+  - name: Athena-Metatron
+    type: grafana-athena-datasource
+    access: proxy
+    uid: athena-metatron
+    isDefault: true
+    jsonData:
+      authType: default
+      defaultRegion: ${AWS_DEFAULT_REGION}
+      catalog: ${ATHENA_CATALOG}
+      database: ${ATHENA_DATABASE}
+      workgroup: ${ATHENA_WORKGROUP}
+      outputLocation: ${ATHENA_OUTPUT_LOCATION}

@@ -97,6 +97,7 @@ apt-get install -y --no-install-recommends \
     nano \
     python3 \
     python3-boto3 \
+    python3-flask \
     python3-paho-mqtt \
     mosquitto-clients \
     nmap \
@@ -138,6 +139,14 @@ if [ "${#PY_FILES[@]}" -eq 0 ]; then
 else
     install -m 0755 "${PY_FILES[@]}" "$DEST_DIR/"
     echo "Copiados ${#PY_FILES[@]} arquivo(s) .py para $DEST_DIR"
+fi
+
+shopt -s nullglob
+JSON_FILES=("$SRC_DIR"/*.json)
+shopt -u nullglob
+
+if [ "${#JSON_FILES[@]}" -gt 0 ]; then
+    install -m 0644 "${JSON_FILES[@]}" "$DEST_DIR/"
 fi
 
 # Garante a propriedade do diretório pessoal.

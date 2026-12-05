@@ -1,0 +1,81 @@
+# Deploy da telemetria e do Grafana
+
+## Deploy automatizado
+
+O fluxo oficial continua sendo o GitHub Actions: execute `Deploy Application`
+ou deixe-o ser disparado após `Infrastructure`. O workflow provisiona os
+buckets e o banco/tabela Athena antes de iniciar o Compose; API, broker,
+simulador e Grafana sobem juntos depois. A EC2 precisa de uma instance profile
+com acesso ao S3 de dados e aos recursos Athena/Glue/S3 usados pelo Grafana.
+
+Para executar localmente, a partir da raiz do repositorio:
+
+```bash
+cp infrastructure/docker/.env.example infrastructure/docker/.env
+# Preencha AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e os segredos do Grafana.
+python3 infrastructure/athena/provisionar_athena.py
+docker compose --env-file infrastructure/docker/.env \
+  -f infrastructure/docker/compose.yml up -d --build
+```
+
+O provisionador usa a cadeia padrao do AWS CLI. A API e o datasource Athena
+usam as variaveis AWS do `.env` ou, na EC2, a instance profile. Um perfil AWS
+local nao e montado automaticamente dentro dos containers. O arquivo `.env`
+nao deve ser versionado. Seus nomes de variaveis estao em `.env.example`;
+`athena.env` centraliza os defaults do projeto.
+O `.env` anterior foi removido do indice Git, mas isso nao apaga seu conteudo
+do historico: rotacione chaves AWS e senhas que tenham sido versionadas antes.
+
+## Fluxo e dados
+
+- `api_ingestao.py` recebe JSON por Flask em `/telemetria`, classifica os
+  valores como `OK` ou `SUSPECT` e grava cada evento como JSON no bucket e
+  prefixo configurados por `S3_BUCKET_NAME` e `S3_BUCKET_PREFIX`.
+- `simulador_poison.py` carrega `telemetria_veicular.json` e publica amostras
+  veiculares ao endpoint configurado em `API_URL`. Defina
+  `SIMULATOR_TRANSPORT=mqtt` para usar o broker interno e `MQTT_TOPIC`.
+- Mosquitto e suas portas ficam apenas na rede Docker interna. Os exemplos de
+  telemetria legitima alimentam os indicadores de estado; os eventos
+  adulterados sao classificados como `SUSPECT` e aparecem separados.
+- O DDL Athena esta em `../athena/telemetria.sql`. O datasource provisionado
+  `Athena-Metatron` usa `ATHENA_CATALOG`, `ATHENA_DATABASE`,
+  `ATHENA_WORKGROUP` e `ATHENA_OUTPUT_LOCATION`.
+- O dashboard `Telemetria veicular - Athena` mantem os indicadores atuais
+  filtrados por `status = 'OK'`; os dados `SUSPECT` aparecem no painel de
+  eventos suspeitos.
+
+## Validacao
+
+Consulte dados diretamente no Athena:
+
+```sql
+SELECT * FROM metatron_db.telemetria LIMIT 10;
+
+SELECT status, COUNT(*) AS eventos
+FROM metatron_db.telemetria
+GROUP BY status;
+```
+
+Confirme o endpoint da API e o estado dos containers:
+
+```bash
+docker compose -f infrastructure/docker/compose.yml ps
+curl http://localhost:3000/api/health
+```
+
+No Grafana, acesse `http://localhost:3000`, abra **Connections > Data sources**
+e teste `Athena-Metatron`. O dashboard de telemetria deve aparecer na pagina
+inicial. O Grafana usa o usuario/senha definidos no `.env`; altere os valores
+de exemplo antes de expor as portas do servico.
+
+Os botoes/consultas Athena incorrem custo de varredura S3. Use faixas de tempo
+pequenas e mantenha o bucket de resultados configurado.
+
+## Limites atuais da POC
+
+O container Kali ainda herda do Compose anterior o modo privilegiado, a porta
+VNC publicada e uma senha configurada diretamente no arquivo. Restrinja essa
+porta a uma rede confiavel e substitua essa credencial antes de usar fora do
+laboratorio. A automacao adicionada nao executa Hydra/Metasploit nem integra
+Gemini/Grok: ainda faltam evidencias controladas contra Mosquitto/CVE-2017-7650
+e uma camada de IA com tratamento seguro dos logs.
