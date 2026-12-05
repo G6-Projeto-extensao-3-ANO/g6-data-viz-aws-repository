@@ -2,6 +2,9 @@
 
 set -Eeuo pipefail
 
+# Evita qualquer prompt interativo do apt/dpkg durante o build.
+export DEBIAN_FRONTEND=noninteractive
+
 echo "========================================="
 echo "Configurando imagem Kali para o Kasm"
 echo "========================================="
@@ -25,9 +28,9 @@ find /etc/apt/sources.list.d \
     -maxdepth 1 -type f \
     -delete
 
-cat > /etc/apt/sources.list <<'EOF'
-deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware
-EOF
+# Esvazia o sources.list: o repositório fica só no kali.sources
+# (evita o aviso de repositório configurado em duplicidade).
+: > /etc/apt/sources.list
 
 # Obtém e valida a chave oficial de assinatura do Kali.
 # Não desativa a validação GPG do APT.
@@ -88,6 +91,8 @@ EOF
 apt-get update
 
 apt-get install -y --no-install-recommends \
+    -o Dpkg::Options::="--force-confdef" \
+    -o Dpkg::Options::="--force-confold" \
     sudo \
     nano \
     python3 \
