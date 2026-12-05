@@ -17,8 +17,6 @@ if ! id kasm-user >/dev/null 2>&1; then
     exit 1
 fi
 
-export DEBIAN_FRONTEND=noninteractive
-
 # A imagem deve utilizar somente os repositórios Kali Rolling.
 # Isso evita misturar versões de pacotes do Debian Unstable.
 mkdir -p /etc/apt/sources.list.d
@@ -27,9 +25,9 @@ find /etc/apt/sources.list.d \
     -maxdepth 1 -type f \
     -delete
 
-# [AJUSTE] sources.list vazio: o repositório é declarado só em kali.sources abaixo.
-# (Declarar nos dois gerava aviso de "configured multiple times".)
-: > /etc/apt/sources.list
+cat > /etc/apt/sources.list <<'EOF'
+deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware
+EOF
 
 # Obtém e valida a chave oficial de assinatura do Kali.
 # Não desativa a validação GPG do APT.
@@ -92,32 +90,14 @@ apt-get update
 apt-get install -y --no-install-recommends \
     sudo \
     nano \
+    python3 \
+    python3-boto3 \
+    python3-paho-mqtt \
+    mosquitto-clients \
     nmap \
     hydra \
     autopsy \
     sleuthkit
-
-# =========================================================================
-# [EXTRAS] Necessários para o que o workflow executa no kali-lab
-# (api_ingestao.py e simulador_poison.py). Se não precisar, apague este bloco.
-# =========================================================================
-apt-get install -y --no-install-recommends \
-    mosquitto-clients \
-    jq \
-    curl \
-    ca-certificates \
-    python3-venv \
-    python3-pip
-
-apt-get install -y --no-install-recommends metasploit-framework
-
-python3 -m venv /opt/venv
-/opt/venv/bin/pip install --no-cache-dir flask boto3 paho-mqtt requests awscli
-
-ln -sf /opt/venv/bin/python3 /usr/local/bin/python3
-ln -sf /opt/venv/bin/pip /usr/local/bin/pip
-ln -sf /opt/venv/bin/aws /usr/local/bin/aws
-# =========================================================================
 
 # Configura o sudo sem duplicar linhas a cada execução.
 # NOPASSWD é intencional para o laboratório descartável.
@@ -131,13 +111,33 @@ chmod 0440 /etc/sudoers.d/kasm-user
 
 visudo -cf /etc/sudoers
 
+# Copia os .py de <diretório deste script>/scripts
+# para /home/kasm-user/scripts dentro da imagem.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC_DIR="$SCRIPT_DIR/scripts"
+DEST_DIR="/home/kasm-user/scripts"
+
+if [ ! -d "$SRC_DIR" ]; then
+    echo "ERRO: diretório $SRC_DIR não encontrado."
+    exit 1
+fi
+
+mkdir -p "$DEST_DIR"
+
+shopt -s nullglob
+PY_FILES=("$SRC_DIR"/*.py)
+shopt -u nullglob
+
+if [ "${#PY_FILES[@]}" -eq 0 ]; then
+    echo "AVISO: nenhum arquivo .py encontrado em $SRC_DIR"
+else
+    install -m 0755 "${PY_FILES[@]}" "$DEST_DIR/"
+    echo "Copiados ${#PY_FILES[@]} arquivo(s) .py para $DEST_DIR"
+fi
+
 # Garante a propriedade do diretório pessoal.
 mkdir -p /home/kasm-user
 chown -R 1000:1000 /home/kasm-user
-
-# Limpeza para reduzir o tamanho da imagem.
-apt-get clean
-rm -rf /var/lib/apt/lists/* /root/.cache
 
 echo "========================================="
 echo "Configuração concluída"
