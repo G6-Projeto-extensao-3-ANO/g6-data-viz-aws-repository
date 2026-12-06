@@ -12,10 +12,62 @@ os.environ["TELEMETRIA_DATASET_CONFIG"] = str(DATASET_FILE)
 sys.path.insert(0, str(SCRIPTS))
 
 from config import classificar_status, load_telemetry_dataset
-from simulador_poison import DATASET, gerar_evento
+from simulador_poison import DATASET, gerar_evento, main
 
 
 class TelemetryStatusTests(unittest.TestCase):
+    def test_dataset_covers_requested_simulation_scenarios(self):
+        scenarios = {sample["cenario"] for sample in DATASET["samples"]}
+
+        self.assertTrue(
+            {"normal", "command_injection", "data_poisoning", "xss"}.issubset(
+                scenarios
+            )
+        )
+
+        data_poisoning_samples = [
+            sample for sample in DATASET["samples"]
+            if sample["cenario"] == "data_poisoning"
+        ]
+        self.assertTrue(data_poisoning_samples)
+        self.assertTrue(
+            any(sample["rpm_motor"] < 0 for sample in data_poisoning_samples)
+        )
+        self.assertFalse(
+            any(sample["rpm_motor"] == 0 for sample in data_poisoning_samples)
+        )
+
+        command_injection = next(
+            sample for sample in DATASET["samples"]
+            if sample["cenario"] == "command_injection"
+        )
+        xss = next(sample for sample in DATASET["samples"] if sample["cenario"] == "xss")
+        self.assertEqual(
+            command_injection["geolocalizacao"]["trecho"],
+            "COMMAND_INJECTION_TEST_MARKER",
+        )
+        self.assertEqual(xss["geolocalizacao"]["trecho"], "XSS_TEST_MARKER")
+
+    def test_simulator_attempts_all_samples_after_a_publication_error(self):
+        attempted = []
+
+        def publish(event):
+            attempted.append(event["cenario"])
+            if len(attempted) == 1:
+                raise RuntimeError("simulated publication failure")
+
+        with (
+            patch("simulador_poison.publicar_evento", side_effect=publish),
+            patch("simulador_poison.REPEAT", False),
+            patch("simulador_poison.time.sleep"),
+        ):
+            result = main()
+
+        expected = [sample["cenario"] for sample in DATASET["samples"]]
+        self.assertEqual(result, 1)
+        self.assertEqual(attempted, expected)
+        self.assertIn("normal", attempted)
+
     def test_project_dataset_classifies_normal_and_poisoned_events(self):
         dataset = load_telemetry_dataset(DATASET_FILE)
 

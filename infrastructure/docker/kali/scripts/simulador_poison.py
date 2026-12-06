@@ -17,10 +17,11 @@ MQTT_PORT = os.getenv("MQTT_PORT")
 MQTT_TOPIC = os.getenv("MQTT_TOPIC")
 TRANSPORT = os.getenv("SIMULATOR_TRANSPORT", "http").lower()
 API_URL = os.getenv("API_URL")
-INTERVAL_SECONDS = int(os.getenv("SIMULATOR_INTERVAL_SECONDS", "300"))
+INTERVAL_SECONDS = int(os.getenv("SIMULATOR_INTERVAL_SECONDS", "60"))
 REPEAT = os.getenv("SIMULATOR_REPEAT", "true").lower() in {"1", "true", "yes"}
 SESSION_ID = os.getenv("SESSAO_ID", str(uuid.uuid4()))
 DATASET = load_telemetry_dataset()
+REQUIRED_SCENARIOS = {"normal", "command_injection", "data_poisoning", "xss"}
 
 
 def gerar_evento(indice):
@@ -156,11 +157,19 @@ def publicar_evento(evento):
 def main():
     if not DATASET.get("samples"):
         raise ValueError("O dataset nao contem amostras de telemetria.")
+    scenarios = {sample.get("cenario") for sample in DATASET["samples"]}
+    missing_scenarios = REQUIRED_SCENARIOS - scenarios
+    if missing_scenarios:
+        raise ValueError(
+            "O dataset nao contem todos os cenarios obrigatorios: "
+            + ", ".join(sorted(missing_scenarios))
+        )
     if INTERVAL_SECONDS < 0:
         raise ValueError("SIMULATOR_INTERVAL_SECONDS nao pode ser negativo.")
 
     print(f"Iniciando sessao de telemetria: {SESSION_ID}", flush=True)
     while True:
+        failures = 0
         for indice in range(len(DATASET["samples"])):
             try:
                 publicar_evento(gerar_evento(indice))
@@ -170,11 +179,21 @@ def main():
                 ValueError,
                 urllib.error.URLError,
             ) as error:
-                print(f"Erro ao publicar telemetria: {error}", file=sys.stderr)
-                return 1
+                scenario = DATASET["samples"][indice].get("cenario", "desconhecido")
+                print(
+                    f"Erro ao publicar amostra [{scenario}]: {error}",
+                    file=sys.stderr,
+                )
+                failures += 1
             if indice < len(DATASET["samples"]) - 1:
                 time.sleep(2)
 
+        if failures:
+            print(
+                f"Ciclo concluido com {failures} falha(s) de publicacao.",
+                file=sys.stderr,
+            )
+            return 1
         if not REPEAT:
             return 0
         time.sleep(INTERVAL_SECONDS)

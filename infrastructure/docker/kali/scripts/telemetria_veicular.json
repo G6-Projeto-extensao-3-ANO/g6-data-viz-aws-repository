@@ -83,13 +83,38 @@
       }
     },
     {
+      "cenario": "command_injection",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 126,
+        "y": 127,
+        "indice_ponto": 20,
+        "trecho": "COMMAND_INJECTION_TEST_MARKER"
+      },
+      "pressao_oleo": [4.71, 2.384],
+      "temperatura_arrefecimento": [96.08, 137.016],
+      "rpm_motor": 5488,
+      "pneus": {
+        "de": [93.12, 2.0, 2.1],
+        "dd": [93.68, 2.01, 2.108],
+        "te": [95.24, 2.02, 2.116],
+        "td": [95.71, 2.03, 2.124]
+      },
+      "freios": {
+        "de": 506.14,
+        "dd": 507.02,
+        "te": 436.2,
+        "td": 437.05
+      }
+    },
+    {
       "cenario": "data_poisoning",
       "geolocalizacao": {
         "sistema": "cartesiano_xy",
         "x": 99999,
         "y": -99999,
         "indice_ponto": 999,
-        "trecho": "Marcador inofensivo de entrada alterada"
+        "trecho": "Trecho não identificado"
       },
       "pressao_oleo": [-15.0, 2.324],
       "temperatura_arrefecimento": [99999.99, 137.006],
@@ -108,28 +133,28 @@
       }
     },
     {
-      "cenario": "data_poisoning",
+      "cenario": "xss",
       "geolocalizacao": {
         "sistema": "cartesiano_xy",
         "x": 116,
         "y": 134,
         "indice_ponto": 21,
-        "trecho": "<script>alert('XSS_TELEMETRIA')</script>"
+        "trecho": "XSS_TEST_MARKER"
       },
-      "pressao_oleo": [999.99, 99.9],
-      "temperatura_arrefecimento": [-273.15, 0.0],
-      "rpm_motor": -8500,
+      "pressao_oleo": [4.67, 2.368],
+      "temperatura_arrefecimento": [95.99, 136.984],
+      "rpm_motor": 5512,
       "pneus": {
-        "de": [91.53, 85.0, 9.9],
-        "dd": [93.78, 2.01, 2.108],
-        "te": [93.2, 2.0, 2.1],
-        "td": [95.59, 2.03, 2.124]
+        "de": [92.7, 1.99, 2.092],
+        "dd": [94.17, 2.01, 2.108],
+        "te": [95.05, 2.02, 2.116],
+        "td": [94.8, 2.01, 2.108]
       },
       "freios": {
-        "de": -500.0,
-        "dd": 499.6,
-        "te": 428.5,
-        "td": 429.57
+        "de": 513.33,
+        "dd": 513.85,
+        "te": 444.19,
+        "td": 445.1
       }
     },
     {
@@ -143,7 +168,7 @@
       },
       "pressao_oleo": [0.0, 4.95],
       "temperatura_arrefecimento": [850.5, 9999.9],
-      "rpm_motor": 0,
+      "rpm_motor": -350,
       "pneus": {
         "de": [-50.0, 0.0, 0.0],
         "dd": [92.28, 1.99, 2.092],
