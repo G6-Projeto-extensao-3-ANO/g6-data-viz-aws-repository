@@ -44,7 +44,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT metricas.pressao_oleo.pressao_oleo_bar AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(timestamp_ingestao) DESC LIMIT 1",
+          "rawSQL": "SELECT metricas.pressao_oleo.pressao_oleo_bar AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 1",
           "refId": "A"
         }
       ],
@@ -88,7 +88,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(timestamp_ingestao) DESC LIMIT 1",
+          "rawSQL": "SELECT metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 1",
           "refId": "A"
         }
       ],
@@ -132,7 +132,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT metricas.rpm_motor.rotacao_motor_rpm AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(timestamp_ingestao) DESC LIMIT 1",
+          "rawSQL": "SELECT metricas.rpm_motor.rotacao_motor_rpm AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 1",
           "refId": "A"
         }
       ],
@@ -191,7 +191,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT COUNT(*) AS suspeitos FROM telemetria WHERE status = 'SUSPECT' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}')",
+          "rawSQL": "SELECT COUNT(*) AS suspeitos FROM telemetria WHERE status = 'SUSPECT' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}')",
           "refId": "A"
         }
       ],
@@ -226,7 +226,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT timestamp_ingestao, status, cenario, cliente_id, veiculo_id, geolocalizacao.trecho AS trecho, metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS temperatura_arrefecimento_c, metricas.rpm_motor.rotacao_motor_rpm AS rpm FROM telemetria WHERE status = 'SUSPECT' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(timestamp_ingestao) DESC LIMIT 100",
+          "rawSQL": "SELECT \"timestamp\" AS timestamp_evento, status, cenario, cliente_id, veiculo_id, geolocalizacao.trecho AS trecho, metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS temperatura_arrefecimento_c, metricas.rpm_motor.rotacao_motor_rpm AS rpm FROM telemetria WHERE status = 'SUSPECT' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 100",
           "refId": "A"
         }
       ],
@@ -261,7 +261,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT timestamp_ingestao, status, cenario, metricas.pressao_oleo.pressao_oleo_bar AS pressao_oleo_bar, metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS temperatura_arrefecimento_c, metricas.rpm_motor.rotacao_motor_rpm AS rpm FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(timestamp_ingestao) DESC LIMIT 100",
+          "rawSQL": "SELECT \"timestamp\" AS timestamp_evento, status, cenario, metricas.pressao_oleo.pressao_oleo_bar AS pressao_oleo_bar, metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS temperatura_arrefecimento_c, metricas.rpm_motor.rotacao_motor_rpm AS rpm FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 100",
           "refId": "A"
         }
       ],
@@ -296,7 +296,7 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY cenario ORDER BY eventos DESC",
+          "rawSQL": "SELECT cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY cenario ORDER BY eventos DESC",
           "refId": "A"
         }
       ],
@@ -338,12 +338,12 @@
             "region": "__default"
           },
           "format": 1,
-          "rawSQL": "SELECT COUNT(*) AS registros_persistidos FROM telemetria WHERE from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}')",
+          "rawSQL": "SELECT COUNT(*) AS registros_persistidos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}')",
           "refId": "A"
         }
       ],
-      "title": "Registros persistidos no período",
-      "description": "Total gravado na tabela Athena no intervalo; não inclui requisições rejeitadas antes da gravação.",
+      "title": "Registros históricos no período",
+      "description": "Contagem baseada no timestamp do evento; não representa o horário real de ingestão.",
       "type": "stat"
     },
     {
@@ -381,12 +381,12 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(timestamp_ingestao)) AS time, status, cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1, 2, 3 ORDER BY 1",
+          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, status, cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1, 2, 3 ORDER BY 1",
           "refId": "A"
         }
       ],
-      "title": "Pipeline: registros por status e cenário",
-      "description": "Contagem por minuto dos registros persistidos, limitada ao período selecionado.",
+      "title": "Histórico: registros por status e cenário",
+      "description": "Contagem por minuto usando o timestamp do evento, inclusive para a massa histórica simulada; não representa o horário real de ingestão.",
       "type": "timeseries"
     },
     {
