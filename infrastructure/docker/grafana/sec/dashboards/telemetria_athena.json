@@ -426,7 +426,7 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(timestamp_ingestao)) AS time, AVG(metricas.pressao_oleo.pressao_oleo_bar) AS pressao_oleo_bar FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
+          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.pressao_oleo.pressao_oleo_bar) AS pressao_oleo_bar FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
           "refId": "A"
         }
       ],
@@ -471,7 +471,7 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(timestamp_ingestao)) AS time, AVG(metricas.temperatura_arrefecimento.temperatura_arrefecimento_c) AS temperatura_arrefecimento_c FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
+          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.temperatura_arrefecimento.temperatura_arrefecimento_c) AS temperatura_arrefecimento_c FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
           "refId": "A"
         }
       ],
@@ -516,7 +516,7 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(timestamp_ingestao)) AS time, AVG(metricas.rpm_motor.rotacao_motor_rpm) AS rotacao_motor_rpm FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(timestamp_ingestao) BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
+          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.rpm_motor.rotacao_motor_rpm) AS rotacao_motor_rpm FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
           "refId": "A"
         }
       ],
