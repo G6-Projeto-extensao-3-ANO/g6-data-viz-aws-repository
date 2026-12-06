@@ -1,15 +1,35 @@
 name: Deploy Application
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows:
       - Infrastructure
     types:
       - completed
 
+# Princípio do menor privilégio: o job só precisa ler o repositório.
+permissions:
+  contents: read
+
+# Evita dois deploys simultâneos na mesma EC2.
+concurrency:
+  group: deploy-application
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  STACK_NAME: data-viz-ec2
+  DOCKER_DIR: /home/ubuntu/infrastructure/docker
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Só roda se disparado manualmente ou se o Infrastructure terminou com sucesso.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
 
     steps:
       - name: Checkout
@@ -21,478 +41,224 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
-          aws-region: us-east-1
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Obter Instance ID
-        id: instance
         run: |
           INSTANCE_ID=$(aws cloudformation describe-stacks \
-            --stack-name data-viz-ec2 \
+            --stack-name "$STACK_NAME" \
             --query "Stacks[0].Outputs[?OutputKey=='InstanceId'].OutputValue" \
             --output text)
-          echo "instance_id=$INSTANCE_ID" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "None" ]; then
+            echo "::error::InstanceId nao encontrado na stack $STACK_NAME"
+            exit 1
+          fi
+
+          echo "INSTANCE_ID=$INSTANCE_ID" >> "$GITHUB_ENV"
           echo "EC2: $INSTANCE_ID"
 
-      - name: Enviar install.sh
+      - name: Criar helper SSM
         run: |
-          SCRIPT=$(base64 -w 0 scripts/install.sh)
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
+          cat > "$RUNNER_TEMP/ssm_run.sh" <<'EOF'
+          #!/usr/bin/env bash
+          # Uso: ssm_run.sh "<titulo>" <timeout_segundos> <cmd1> [cmd2 ...]
+          # Requer: INSTANCE_ID no ambiente, AWS CLI e jq.
+          set -Eeuo pipefail
+
+          TITLE="${1:?titulo obrigatorio}"
+          TIMEOUT="${2:?timeout obrigatorio}"
+          shift 2
+          : "${INSTANCE_ID:?INSTANCE_ID nao definido}"
+
+          PARAMS="$(jq -cn '{commands: $ARGS.positional}' --args "$@")"
+
+          COMMAND_ID="$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
-            --parameters "commands=[
-              \"mkdir -p /opt/scripts\",
-              \"echo $SCRIPT | base64 -d > /opt/scripts/install.sh\",
-              \"chmod +x /opt/scripts/install.sh\"
-            ]" \
+            --comment "${TITLE:0:100}" \
+            --timeout-seconds "$TIMEOUT" \
+            --parameters "$PARAMS" \
             --query "Command.CommandId" \
-            --output text)
-          echo "Install command: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
+            --output text)"
 
-      - name: Aguardar envio do install.sh
-        run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
+          echo "[$TITLE] CommandId: $COMMAND_ID"
 
-      - name: Executar install.sh
-        run: |
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["/opt/scripts/install.sh"]' \
-            --query "Command.CommandId" \
-            --output text)
-          echo "Install execution: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar instalação
-        run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
-
-      - name: Mostrar resultado da instalação
-        run: |
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}" \
-            --query "StandardOutputContent" \
-            --output text
-
-      - name: Enviar deploy.sh
-        run: |
-          SCRIPT=$(base64 -w 0 scripts/deploy.sh)
-
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters "commands=[
-              \"mkdir -p /opt/scripts\",
-              \"echo $SCRIPT | base64 -d > /opt/scripts/deploy.sh\",
-              \"chmod +x /opt/scripts/deploy.sh\"
-            ]" \
-            --query "Command.CommandId" \
-            --output text)
-
-          echo "Deploy script command: $COMMAND_ID"
-
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar envio do deploy.sh
-        run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
-
-      - name: Executar deploy.sh
-        run: |
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["/opt/scripts/deploy.sh"]' \
-            --query "Command.CommandId" \
-            --output text)
-
-          echo "Deploy execution: $COMMAND_ID"
-
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar deploy
-        run: |
-          INSTANCE_ID="${{ steps.instance.outputs.instance_id }}"
-
-          echo "Aguardando deploy..."
-          echo "Command ID: $COMMAND_ID"
-
-          for i in {1..30}; do
-
-            STATUS=$(aws ssm get-command-invocation \
+          invocation() {
+            aws ssm get-command-invocation \
               --command-id "$COMMAND_ID" \
               --instance-id "$INSTANCE_ID" \
-              --query "Status" \
-              --output text)
+              --query "$1" \
+              --output text
+          }
 
-            STATUS_DETAILS=$(aws ssm get-command-invocation \
-              --command-id "$COMMAND_ID" \
-              --instance-id "$INSTANCE_ID" \
-              --query "StatusDetails" \
-              --output text)
+          DEADLINE=$((SECONDS + TIMEOUT + 60))
+          STATUS="Pending"
 
-            echo "[$i/180] Status: $STATUS | Details: $STATUS_DETAILS"
-
+          while [ "$SECONDS" -lt "$DEADLINE" ]; do
+            STATUS="$(invocation Status 2>/dev/null || echo Pending)"
             case "$STATUS" in
-
-              Success)
-                echo "========================================="
-                echo " DEPLOY CONCLUÍDO"
-                echo "========================================="
-                exit 0
-                ;;
-
-              Failed|Cancelled|TimedOut|Cancelling)
-                echo "========================================="
-                echo " DEPLOY FALHOU"
-                echo "========================================="
-
-                echo
-                echo "STDOUT:"
-                aws ssm get-command-invocation \
-                  --command-id "$COMMAND_ID" \
-                  --instance-id "$INSTANCE_ID" \
-                  --query "StandardOutputContent" \
-                  --output text
-
-                echo
-                echo "STDERR:"
-                aws ssm get-command-invocation \
-                  --command-id "$COMMAND_ID" \
-                  --instance-id "$INSTANCE_ID" \
-                  --query "StandardErrorContent" \
-                  --output text
-
-                exit 1
-                ;;
-
-              Pending|InProgress)
-                sleep 10
-                ;;
-
-              *)
-                echo "Status desconhecido: $STATUS"
-                sleep 10
-                ;;
-
+              Success|Failed|Cancelled|TimedOut|Cancelling) break ;;
+              *) sleep 5 ;;
             esac
-
           done
 
-          echo "========================================="
-          echo " TIMEOUT DO DEPLOY"
-          echo "========================================="
+          echo "::group::[$TITLE] STDOUT"
+          invocation StandardOutputContent || true
+          echo "::endgroup::"
 
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID"
+          ERR="$(invocation StandardErrorContent 2>/dev/null || true)"
+          if [ -n "$ERR" ] && [ "$ERR" != "None" ]; then
+            echo "::group::[$TITLE] STDERR"
+            echo "$ERR"
+            echo "::endgroup::"
+          fi
 
-          exit 1
+          if [ "$STATUS" = "Success" ]; then
+            echo "[$TITLE] concluido com sucesso"
+          else
+            echo "::error title=$TITLE::Falhou com status: $STATUS"
+            exit 1
+          fi
+          EOF
 
-      - name: Mostrar resultado do deploy
+      # ---------------- install.sh ----------------
+      - name: Enviar e executar install.sh
         run: |
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}" \
-            --query "StandardOutputContent" \
-            --output text
+          SCRIPT=$(base64 -w 0 scripts/install.sh)
+          bash "$RUNNER_TEMP/ssm_run.sh" "install.sh" 3600 \
+            "mkdir -p /opt/scripts" \
+            "echo $SCRIPT | base64 -d > /opt/scripts/install.sh" \
+            "chmod +x /opt/scripts/install.sh" \
+            "/opt/scripts/install.sh"
+
+      # ---------------- deploy.sh ----------------
+      - name: Enviar e executar deploy.sh
+        run: |
+          SCRIPT=$(base64 -w 0 scripts/deploy.sh)
+          bash "$RUNNER_TEMP/ssm_run.sh" "deploy.sh" 1800 \
+            "mkdir -p /opt/scripts" \
+            "echo $SCRIPT | base64 -d > /opt/scripts/deploy.sh" \
+            "chmod +x /opt/scripts/deploy.sh" \
+            "/opt/scripts/deploy.sh"
+
+      # ---------------- Docker ----------------
+      - name: Preparar configuracao nao secreta do deploy
+        run: cp infrastructure/docker/.env.example infrastructure/docker/.env
 
       - name: Compactar Docker
         run: |
-          tar -czf docker.tar.gz infrastructure/docker/
-
+          tar --exclude='infrastructure/docker/.env' \
+            -czf docker.tar.gz infrastructure/docker/ infrastructure/athena/
           echo "Pacote Docker:"
           ls -lh docker.tar.gz
 
       - name: Enviar Docker para EC2
         run: |
           DOCKER_BASE64=$(base64 -w 0 docker.tar.gz)
+          bash "$RUNNER_TEMP/ssm_run.sh" "Enviar Docker" 600 \
+            "echo $DOCKER_BASE64 | base64 -d > /home/ubuntu/docker.tar.gz" \
+            "rm -rf $DOCKER_DIR" \
+            "tar -xzf /home/ubuntu/docker.tar.gz -C /home/ubuntu" \
+            "chown -R ubuntu:ubuntu $DOCKER_DIR" \
+            "rm -f /home/ubuntu/docker.tar.gz" \
+            "test -f $DOCKER_DIR/.env || cp $DOCKER_DIR/.env.example $DOCKER_DIR/.env" \
+            "chmod 600 $DOCKER_DIR/.env" \
+            "echo '=== ARQUIVOS ENVIADOS ==='" \
+            "find $DOCKER_DIR -maxdepth 3 -type f | sort"
 
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters "commands=[
-              \"echo $DOCKER_BASE64 | base64 -d > /home/ubuntu/docker.tar.gz\",
-              \"rm -rf /home/ubuntu/infrastructure/docker\",
-              \"tar -xzf /home/ubuntu/docker.tar.gz -C /home/ubuntu\",
-              \"chown -R ubuntu:ubuntu /home/ubuntu/infrastructure/docker\",
-              \"rm -f /home/ubuntu/docker.tar.gz\",
-              \"echo '=== ARQUIVOS ENVIADOS ==='\",
-              \"find /home/ubuntu/infrastructure/docker -maxdepth 3 -type f | sort\"
-            ]" \
-            --query "Command.CommandId" \
-            --output text)
-
-          echo "Envio Docker: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar envio do Docker
+      - name: Verificar versão do Docker Compose
         run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
-
-      - name: Verificar arquivos Docker
-        run: |
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=[
-              "echo === Docker ===",
-              "find /home/ubuntu/infrastructure/docker -maxdepth 3 -type f | sort",
-              "echo",
-              "echo === Docker Compose ===",
-              "docker compose version"
-            ]' \
-            --query "Command.CommandId" \
-            --output text)
-
-          echo "Verificação: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar verificação Docker
-        run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
-
-      - name: Mostrar arquivos Docker
-        run: |
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}" \
-            --query "StandardOutputContent" \
-            --output text
+          bash "$RUNNER_TEMP/ssm_run.sh" "Verificar Compose" 300 \
+            "echo '=== Docker Compose ==='" \
+            "docker compose version"
 
       - name: Validar Docker Compose
         run: |
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=[
-              "cd /home/ubuntu/infrastructure/docker",
-              "docker compose config"
-            ]' \
-            --query "Command.CommandId" \
-            --output text)
+          bash "$RUNNER_TEMP/ssm_run.sh" "Validar Compose" 300 \
+            "cd $DOCKER_DIR" \
+            "docker compose config --quiet"
 
-          echo "Validação Compose: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar validação do Compose
+      - name: Provisionar Athena
         run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
+          python3 infrastructure/athena/provisionar_athena.py
 
-      - name: Mostrar validação do Compose
+      - name: Parar Compose antes de zerar a telemetria
         run: |
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}" \
-            --query "StandardOutputContent" \
-            --output text
+          bash "$RUNNER_TEMP/ssm_run.sh" "Parar Compose" 600 \
+            "cd $DOCKER_DIR" \
+            "docker compose down"
 
-      - name: Executar Docker Compose
+      - name: Limpar dados anteriores da telemetria
         run: |
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=[
-              "cd /home/ubuntu/infrastructure/docker",
-              "docker compose down || true",
-              "docker compose up -d --pull always"
-            ]' \
-            --query "Command.CommandId" \
-            --output text)
+          set -euo pipefail
+          S3_BUCKET_NAME=$(sed -n 's/^S3_BUCKET_NAME=//p' infrastructure/docker/.env)
+          S3_BUCKET_PREFIX=$(sed -n 's/^S3_BUCKET_PREFIX=//p' infrastructure/docker/.env)
 
-          echo "Docker Compose: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
+          if [ -z "$S3_BUCKET_NAME" ] || [ "$S3_BUCKET_PREFIX" != "raw" ]; then
+            echo "::error::Reset bloqueado: bucket ausente ou prefixo diferente do prefixo POC raw."
+            exit 1
+          fi
 
-      - name: Aguardar Docker Compose
+          TARGET="s3://${S3_BUCKET_NAME}/${S3_BUCKET_PREFIX}/"
+          if ! aws s3 rm "$TARGET" --recursive --only-show-errors; then
+            echo "::error::Falha ao limpar $TARGET; reativando os servicos sem iniciar o simulador."
+            bash "$RUNNER_TEMP/ssm_run.sh" "Recuperar Compose" 600 \
+              "cd $DOCKER_DIR" \
+              "docker compose up -d kali-lab mosquitto api_ingestao mqtt_ingestor prometheus grafana_app grafana_sec"
+            exit 1
+          fi
+
+      - name: Carregar historico simulado de 24 horas para o dev sec
         run: |
-          INSTANCE_ID="${{ steps.instance.outputs.instance_id }}"
+          bash "$RUNNER_TEMP/ssm_run.sh" "Seed historico telemetria" 3600 \
+            "cd $DOCKER_DIR" \
+            "docker compose --profile deploy-seed build --pull api_ingestao seed_history && docker compose --profile deploy-seed run --rm seed_history"
 
-          echo "Aguardando Docker Compose..."
-          echo "Command ID: $COMMAND_ID"
-
-          for i in {1..60}; do
-
-            STATUS=$(aws ssm get-command-invocation \
-              --command-id "$COMMAND_ID" \
-              --instance-id "$INSTANCE_ID" \
-              --query "Status" \
-              --output text)
-
-            STATUS_DETAILS=$(aws ssm get-command-invocation \
-              --command-id "$COMMAND_ID" \
-              --instance-id "$INSTANCE_ID" \
-              --query "StatusDetails" \
-              --output text)
-
-            echo "[$i/60] Status: $STATUS | Details: $STATUS_DETAILS"
-
-            case "$STATUS" in
-
-              Success)
-                echo "========================================="
-                echo " DOCKER COMPOSE CONCLUÍDO"
-                echo "========================================="
-                exit 0
-                ;;
-
-              Failed|Cancelled|TimedOut|Cancelling)
-                echo "========================================="
-                echo " DOCKER COMPOSE FALHOU"
-                echo "========================================="
-
-                echo
-                echo "STDOUT:"
-                aws ssm get-command-invocation \
-                  --command-id "$COMMAND_ID" \
-                  --instance-id "$INSTANCE_ID" \
-                  --query "StandardOutputContent" \
-                  --output text
-
-                echo
-                echo "STDERR:"
-                aws ssm get-command-invocation \
-                  --command-id "$COMMAND_ID" \
-                  --instance-id "$INSTANCE_ID" \
-                  --query "StandardErrorContent" \
-                  --output text
-
-                exit 1
-                ;;
-
-              Pending|InProgress)
-                sleep 10
-                ;;
-
-              *)
-                echo "Status desconhecido: $STATUS"
-                sleep 10
-                ;;
-
-            esac
-
-          done
-
-          echo "========================================="
-          echo " TIMEOUT DO DOCKER COMPOSE"
-          echo "========================================="
-
-          echo
-          echo "STDOUT:"
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID" \
-            --query "StandardOutputContent" \
-            --output text
-
-          echo
-          echo "STDERR:"
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID" \
-            --query "StandardErrorContent" \
-            --output text
-
-          exit 1
-
-      - name: Verificar containers
+      - name: Iniciar Docker Compose
         run: |
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}" \
-            --query "StandardOutputContent" \
-            --output text
+          # O log completo do build vai para um arquivo; só o final volta pelo SSM
+          # (o SSM trunca o output em 24.000 caracteres).
+          bash "$RUNNER_TEMP/ssm_run.sh" "Docker Compose up" 3600 \
+            "cd $DOCKER_DIR" \
+            "docker compose up -d --build --pull always > /tmp/compose-up.log 2>&1 || { tail -n 150 /tmp/compose-up.log; exit 1; }" \
+            "tail -n 50 /tmp/compose-up.log"
 
       - name: Status dos containers
         run: |
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
-            --document-name "AWS-RunShellScript" \
-            --parameters 'commands=[
-              "cd /home/ubuntu/infrastructure/docker",
-              "docker compose ps",
-              "echo",
-              "docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Ports}}\""
-            ]' \
-            --query "Command.CommandId" \
-            --output text)
+          bash "$RUNNER_TEMP/ssm_run.sh" "Status containers" 300 \
+            "cd $DOCKER_DIR" \
+            "docker compose ps" \
+            "echo" \
+            'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 
-          echo "Status command: $COMMAND_ID"
-          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
-
-      - name: Aguardar status
-        run: |
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "${{ steps.instance.outputs.instance_id }}"
-
-      
-      - name: Atualizar hosts com IPs do Secrets Manager
+      # ---------------- Hosts ----------------
+      - name: Atualizar host de TIG
         env:
           AWS_SECRET_ID: ${{ vars.AWS_SECRET_ID }}
-          INSTANCE_ID: ${{ steps.instance.outputs.instance_id }}
         run: |
-          set -euo pipefail
-
-          # Recuperar os IPs
           SECRET_JSON=$(aws secretsmanager get-secret-value \
             --secret-id "$AWS_SECRET_ID" \
             --query "SecretString" \
             --output text)
 
-          IP_MOSQUITTO=$(echo "$SECRET_JSON" | jq -er '.IP_MOSQUITTO')
           IP_TIG=$(echo "$SECRET_JSON" | jq -er '.IP_TIG')
 
-          # Validar endereços IPv4
-          for IP in "$IP_MOSQUITTO" "$IP_TIG"; do
-            if ! [[ "$IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-              echo "IP inválido: $IP"
-              exit 1
-            fi
-          done
-
-          echo "IP_MOSQUITTO: $IP_MOSQUITTO"
+          if ! [[ "$IP_TIG" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+            echo "::error::IP invalido para TIG"
+            exit 1
+          fi
           echo "IP_TIG: $IP_TIG"
 
-          PARAMETERS=$(jq -n \
-            --arg mosquitto "$IP_MOSQUITTO" \
-            --arg tig "$IP_TIG" \
-            '{
-              commands: [
-                "sudo sed -i -e \"/ mosquitto$/d\" -e \"/ tig$/d\" /etc/hosts",
-                ("echo \"" + $mosquitto + " mosquitto\" | sudo tee -a /etc/hosts > /dev/null"),
-                ("echo \"" + $tig + " tig\" | sudo tee -a /etc/hosts > /dev/null"),
-                "echo HOSTS ATUALIZADO",
-                "tail -n 10 /etc/hosts"
-              ]
-            }')
+          bash "$RUNNER_TEMP/ssm_run.sh" "Atualizar host de TIG" 300 \
+            'sudo sed -i -e "/ tig$/d" /etc/hosts' \
+            "echo \"$IP_TIG tig\" | sudo tee -a /etc/hosts > /dev/null" \
+            "echo HOSTS ATUALIZADO" \
+            "tail -n 10 /etc/hosts"
 
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "$INSTANCE_ID" \
-            --document-name "AWS-RunShellScript" \
-            --parameters "$PARAMETERS" \
-            --query "Command.CommandId" \
-            --output text)
-
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID"
-
-          aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID" \
-            --query "StandardOutputContent" \
-            --output text
+      - name: Verificar saúde da API e logs do simulador
+        run: |
+          bash "$RUNNER_TEMP/ssm_run.sh" "Verificar ingestao" 300 \
+            "cd $DOCKER_DIR" \
+            "docker compose exec -T api_ingestao python3 -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5).read().decode())\"" \
+            "docker compose logs --tail=30 simulador"

@@ -2,6 +2,9 @@
 
 set -Eeuo pipefail
 
+# Evita qualquer prompt interativo do apt/dpkg durante o build.
+export DEBIAN_FRONTEND=noninteractive
+
 echo "========================================="
 echo "Configurando imagem Kali para o Kasm"
 echo "========================================="
@@ -25,9 +28,9 @@ find /etc/apt/sources.list.d \
     -maxdepth 1 -type f \
     -delete
 
-cat > /etc/apt/sources.list <<'EOF'
-deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware
-EOF
+# Esvazia o sources.list: o repositório fica só no kali.sources
+# (evita o aviso de repositório configurado em duplicidade).
+: > /etc/apt/sources.list
 
 # Obtém e valida a chave oficial de assinatura do Kali.
 # Não desativa a validação GPG do APT.
@@ -88,8 +91,15 @@ EOF
 apt-get update
 
 apt-get install -y --no-install-recommends \
+    -o Dpkg::Options::="--force-confdef" \
+    -o Dpkg::Options::="--force-confold" \
     sudo \
     nano \
+    python3 \
+    python3-boto3 \
+    python3-flask \
+    python3-paho-mqtt \
+    mosquitto-clients \
     nmap \
     hydra \
     autopsy \
@@ -106,6 +116,38 @@ printf '%s\n' \
 chmod 0440 /etc/sudoers.d/kasm-user
 
 visudo -cf /etc/sudoers
+
+# Copia os .py de <diretório deste script>/scripts
+# para /home/kasm-user/scripts dentro da imagem.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC_DIR="$SCRIPT_DIR/scripts"
+DEST_DIR="/home/kasm-user/scripts"
+
+if [ ! -d "$SRC_DIR" ]; then
+    echo "ERRO: diretório $SRC_DIR não encontrado."
+    exit 1
+fi
+
+mkdir -p "$DEST_DIR"
+
+shopt -s nullglob
+PY_FILES=("$SRC_DIR"/*.py)
+shopt -u nullglob
+
+if [ "${#PY_FILES[@]}" -eq 0 ]; then
+    echo "AVISO: nenhum arquivo .py encontrado em $SRC_DIR"
+else
+    install -m 0755 "${PY_FILES[@]}" "$DEST_DIR/"
+    echo "Copiados ${#PY_FILES[@]} arquivo(s) .py para $DEST_DIR"
+fi
+
+shopt -s nullglob
+JSON_FILES=("$SRC_DIR"/*.json)
+shopt -u nullglob
+
+if [ "${#JSON_FILES[@]}" -gt 0 ]; then
+    install -m 0644 "${JSON_FILES[@]}" "$DEST_DIR/"
+fi
 
 # Garante a propriedade do diretório pessoal.
 mkdir -p /home/kasm-user

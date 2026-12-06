@@ -1,0 +1,929 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 2,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pressurebar",
+          "decimals": 2,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT metricas.pressao_oleo.pressao_oleo_bar AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Última leitura — pressão do óleo",
+      "description": "Leitura OK mais recente dentro do período selecionado.",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Última leitura — temperatura do arrefecimento",
+      "description": "Leitura OK mais recente dentro do período selecionado.",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rpm",
+          "decimals": 0,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT metricas.rpm_motor.rotacao_motor_rpm AS value FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Última leitura — rotação do motor",
+      "description": "Leitura OK mais recente dentro do período selecionado.",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 5
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT COUNT(*) AS suspeitos FROM telemetria WHERE status = 'SUSPECT' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}')",
+          "refId": "A"
+        }
+      ],
+      "title": "Eventos suspeitos no período",
+      "description": "0 = nenhum evento suspeito; valor positivo = quantidade no período selecionado.",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "temperatura_arrefecimento_c"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rpm"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "rpm"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SUSPECT": {
+                        "index": 0,
+                        "text": "SUSPECT",
+                        "color": "#C4162A"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 16,
+        "x": 8,
+        "y": 5
+      },
+      "id": 5,
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT \"timestamp\" AS timestamp_evento, status, cenario, cliente_id, veiculo_id, geolocalizacao.trecho AS trecho, metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS temperatura_arrefecimento_c, metricas.rpm_motor.rotacao_motor_rpm AS rpm FROM telemetria WHERE status = 'SUSPECT' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "title": "Telemetria suspeita",
+      "description": "Registros suspeitos no período; trecho permanece como texto em coluna da tabela.",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pressao_oleo_bar"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "pressurebar"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "temperatura_arrefecimento_c"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rpm"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "rpm"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK": {
+                        "index": 0,
+                        "text": "OK",
+                        "color": "#1F7A1F"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "id": 6,
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT \"timestamp\" AS timestamp_evento, status, cenario, metricas.pressao_oleo.pressao_oleo_bar AS pressao_oleo_bar, metricas.temperatura_arrefecimento.temperatura_arrefecimento_c AS temperatura_arrefecimento_c, metricas.rpm_motor.rotacao_motor_rpm AS rpm FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY from_iso8601_timestamp(\"timestamp\") DESC LIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "title": "Eventos normais",
+      "description": "Amostras com status OK no período selecionado.",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 7,
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "fullHighlight": false,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY cenario ORDER BY eventos DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Eventos por cenário",
+      "description": "Comparação da contagem por cenário no período selecionado.",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "id": 8,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 1,
+          "rawSQL": "SELECT COUNT(*) AS registros_persistidos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}')",
+          "refId": "A"
+        }
+      ],
+      "title": "Registros históricos no período",
+      "description": "Contagem baseada no timestamp do evento; não representa o horário real de ingestão.",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "Eventos por hora"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "calcs": ["sum"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 0,
+          "rawSQL": "SELECT date_trunc('hour', from_iso8601_timestamp(\"timestamp\")) AS time, status, cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1, 2, 3 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "title": "Eventos por hora — status e cenário",
+      "description": "Barras empilhadas com contagem horária pelo timestamp do evento. Para ver a massa de 24 horas distribuída, selecione Last 24 hours; não representa o horário real de ingestão.",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pressurebar",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "leitura_bruta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Leitura por minuto"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9E9E9E"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "media_movel_30min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média móvel (30 min)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 39
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 0,
+          "rawSQL": "WITH pontos AS (SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.pressao_oleo.pressao_oleo_bar) AS leitura_bruta FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') - INTERVAL '30' MINUTE AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1), suavizado AS (SELECT time, leitura_bruta, AVG(leitura_bruta) OVER (ORDER BY to_unixtime(time) RANGE BETWEEN 1800 PRECEDING AND CURRENT ROW) AS media_movel_30min FROM pontos) SELECT time, leitura_bruta, media_movel_30min FROM suavizado WHERE time BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Tendência — pressão do óleo",
+      "description": "Leitura OK por minuto (cinza) e média móvel de 30 minutos (azul). Limites operacionais ainda não foram confirmados.",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "leitura_bruta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Leitura por minuto"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9E9E9E"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "media_movel_30min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média móvel (30 min)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 39
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 0,
+          "rawSQL": "WITH pontos AS (SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.temperatura_arrefecimento.temperatura_arrefecimento_c) AS leitura_bruta FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') - INTERVAL '30' MINUTE AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1), suavizado AS (SELECT time, leitura_bruta, AVG(leitura_bruta) OVER (ORDER BY to_unixtime(time) RANGE BETWEEN 1800 PRECEDING AND CURRENT ROW) AS media_movel_30min FROM pontos) SELECT time, leitura_bruta, media_movel_30min FROM suavizado WHERE time BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Tendência — temperatura de arrefecimento",
+      "description": "Leitura OK por minuto (cinza) e média móvel de 30 minutos (azul). Limites operacionais ainda não foram confirmados.",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "grafana-athena-datasource",
+        "uid": "athena-metatron"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rpm",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "leitura_bruta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Leitura por minuto"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9E9E9E"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "media_movel_30min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média móvel (30 min)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 39
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "connectionArgs": {
+            "catalog": "__default",
+            "database": "__default",
+            "region": "__default"
+          },
+          "format": 0,
+          "rawSQL": "WITH pontos AS (SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.rpm_motor.rotacao_motor_rpm) AS leitura_bruta FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') - INTERVAL '30' MINUTE AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1), suavizado AS (SELECT time, leitura_bruta, AVG(leitura_bruta) OVER (ORDER BY to_unixtime(time) RANGE BETWEEN 1800 PRECEDING AND CURRENT ROW) AS media_movel_30min FROM pontos) SELECT time, leitura_bruta, media_movel_30min FROM suavizado WHERE time BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Tendência — RPM",
+      "description": "Leitura OK por minuto (cinza) e média móvel de 30 minutos (azul). Limites operacionais ainda não foram confirmados.",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "tags": ["telemetria", "athena", "devsecops"],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Telemetria veicular - Athena (SEC)",
+  "uid": "telemetria-athena",
+  "version": 1
+}
