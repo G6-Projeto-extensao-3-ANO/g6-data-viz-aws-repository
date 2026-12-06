@@ -8,15 +8,38 @@ buckets e o banco/tabela Athena antes de iniciar o Compose; API, broker,
 simulador e Grafana sobem juntos depois. A EC2 precisa de uma instance profile
 com acesso ao S3 de dados e aos recursos Athena/Glue/S3 usados pelo Grafana.
 
+Cada execução de `Deploy Application` para os containers e apaga os objetos
+somente em `s3://<S3_BUCKET_NAME>/raw/`. Em seguida, a API recebe 288 eventos
+gerados pelo simulador, com timestamps de evento distribuídos em intervalos de
+5 minutos ao longo de 24 horas; depois, o Compose sobe normalmente e inicia o
+simulador contínuo. A ingestão grava o horário real em `timestamp_ingestao`,
+enquanto os painéis de tendência usam o `timestamp` simulado do evento. O bucket
+de resultados do Athena e outros prefixos não são apagados. O workflow exige
+que `S3_BUCKET_PREFIX` seja exatamente `raw` e que as credenciais de deploy
+tenham `s3:ListBucket` e `s3:DeleteObject` nesse prefixo.
+
 Para executar localmente, a partir da raiz do repositorio:
 
 ```bash
 cp infrastructure/docker/.env.example infrastructure/docker/.env
 # Preencha AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e os segredos do Grafana.
 python3 infrastructure/athena/provisionar_athena.py
+# Este comando local não limpa o S3 nem carrega o histórico automaticamente.
 docker compose --env-file infrastructure/docker/.env \
   -f infrastructure/docker/compose.yml up -d --build
 ```
+
+Para executar manualmente apenas a carga histórica local, com a API acessível:
+
+```bash
+docker compose --env-file infrastructure/docker/.env \
+  -f infrastructure/docker/compose.yml \
+  --profile deploy-seed run --rm --build seed_history
+```
+
+Esse comando envia eventos à API e grava no S3; não o execute se não quiser
+alterar os dados. O reset e a carga automática são feitos pelo workflow de
+deploy.
 
 O provisionador usa a cadeia padrao do AWS CLI. A API e o datasource Athena
 usam as variaveis AWS do `.env` ou, na EC2, a instance profile. Um perfil AWS
@@ -34,6 +57,9 @@ do historico: rotacione chaves AWS e senhas que tenham sido versionadas antes.
 - `simulador_poison.py` carrega `telemetria_veicular.json` e publica amostras
   veiculares ao endpoint configurado em `API_URL`. Defina
   `SIMULATOR_TRANSPORT=mqtt` para usar o broker interno e `MQTT_TOPIC`.
+- `seed_history.py` reutiliza o gerador e o endpoint HTTP do simulador para
+  criar a janela histórica de 24 horas no deploy; usa todas as amostras em
+  rotação e nao altera o arquivo de origem.
 - O dataset cobre `normal`, `command_injection`, `data_poisoning` e `xss`.
   `command_injection` e `xss` usam marcadores inertes: o simulador registra
   eventos para a dashboard, mas nao executa comandos nem scripts.

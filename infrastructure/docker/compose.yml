@@ -60,6 +60,26 @@ services:
       timeout: 5s
       retries: 5
 
+  seed_history:
+    build:
+      context: ./kali
+      dockerfile: Dockerfile
+    entrypoint: ["python3", "/home/kasm-user/scripts/seed_history.py"]
+    env_file:
+      - ../athena/athena.env
+      - .env
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+    depends_on:
+      api_ingestao:
+        condition: service_healthy
+    networks:
+      - app-network
+    profiles:
+      - deploy-seed
+
   mqtt_ingestor:
     build:
       context: ./kali
