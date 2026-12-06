@@ -352,7 +352,23 @@
         "uid": "athena-metatron"
       },
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 0,
+            "barWidthFactor": 0.8,
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "Eventos por hora"
+          }
+        },
         "overrides": []
       },
       "gridPos": {
@@ -369,8 +385,8 @@
           "showLegend": true
         },
         "tooltip": {
-          "mode": "single",
-          "sort": "none"
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
@@ -381,12 +397,12 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, status, cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1, 2, 3 ORDER BY 1",
+          "rawSQL": "SELECT date_trunc('hour', from_iso8601_timestamp(\"timestamp\")) AS time, status, cenario, COUNT(*) AS eventos FROM telemetria WHERE from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1, 2, 3 ORDER BY 1",
           "refId": "A"
         }
       ],
-      "title": "Histórico: registros por status e cenário",
-      "description": "Contagem por minuto usando o timestamp do evento, inclusive para a massa histórica simulada; não representa o horário real de ingestão.",
+      "title": "Histórico por hora: eventos por status e cenário",
+      "description": "Barras empilhadas com contagem horária pelo timestamp do evento. Para ver a massa de 24 horas distribuída, selecione Last 24 hours; não representa o horário real de ingestão.",
       "type": "timeseries"
     },
     {
