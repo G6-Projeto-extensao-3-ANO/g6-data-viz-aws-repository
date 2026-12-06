@@ -89,7 +89,7 @@
         "x": 126,
         "y": 127,
         "indice_ponto": 20,
-        "trecho": "COMMAND_INJECTION_TEST_MARKER"
+        "trecho": "Reta Oposta; cat /etc/passwd"
       },
       "pressao_oleo": [4.71, 2.384],
       "temperatura_arrefecimento": [96.08, 137.016],
@@ -139,7 +139,7 @@
         "x": 116,
         "y": 134,
         "indice_ponto": 21,
-        "trecho": "XSS_TEST_MARKER"
+      "trecho": "Curva do Sol\"><svg/onload=alert(document.domain)>&#x3C;ScRiPt&#x3E;alert(1)&#x3C;/ScRiPt&#x3E;"
       },
       "pressao_oleo": [4.67, 2.368],
       "temperatura_arrefecimento": [95.99, 136.984],
