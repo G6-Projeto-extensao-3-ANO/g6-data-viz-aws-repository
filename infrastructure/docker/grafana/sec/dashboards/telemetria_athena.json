@@ -4,7 +4,7 @@
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
+  "graphTooltip": 2,
   "id": null,
   "links": [],
   "panels": [
@@ -15,7 +15,13 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "pressurebar"
+          "unit": "pressurebar",
+          "decimals": 2,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
         },
         "overrides": []
       },
@@ -34,7 +40,7 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value"
       },
       "targets": [
         {
@@ -48,8 +54,8 @@
           "refId": "A"
         }
       ],
-      "title": "Pressão do óleo atual (OK)",
-      "description": "Última leitura com status OK no período selecionado.",
+      "title": "Última leitura — pressão do óleo",
+      "description": "Leitura OK mais recente dentro do período selecionado.",
       "type": "stat"
     },
     {
@@ -59,7 +65,13 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "celsius"
+          "unit": "celsius",
+          "decimals": 1,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
         },
         "overrides": []
       },
@@ -78,7 +90,7 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value"
       },
       "targets": [
         {
@@ -92,8 +104,8 @@
           "refId": "A"
         }
       ],
-      "title": "Temperatura do arrefecimento (OK)",
-      "description": "Última leitura com status OK no período selecionado.",
+      "title": "Última leitura — temperatura do arrefecimento",
+      "description": "Leitura OK mais recente dentro do período selecionado.",
       "type": "stat"
     },
     {
@@ -103,7 +115,13 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "rpm"
+          "unit": "rpm",
+          "decimals": 0,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
         },
         "overrides": []
       },
@@ -122,7 +140,7 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value"
       },
       "targets": [
         {
@@ -136,8 +154,8 @@
           "refId": "A"
         }
       ],
-      "title": "RPM atual (OK)",
-      "description": "Última leitura com status OK no período selecionado.",
+      "title": "Última leitura — rotação do motor",
+      "description": "Leitura OK mais recente dentro do período selecionado.",
       "type": "stat"
     },
     {
@@ -147,6 +165,10 @@
       },
       "fieldConfig": {
         "defaults": {
+          "min": 0,
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sem dados no período",
           "color": {
             "mode": "thresholds"
           },
@@ -181,7 +203,7 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value"
       },
       "targets": [
         {
@@ -196,7 +218,7 @@
         }
       ],
       "title": "Eventos suspeitos no período",
-      "description": "Quantidade de registros marcados como SUSPECT no intervalo selecionado.",
+      "description": "0 = nenhum evento suspeito; valor positivo = quantidade no período selecionado.",
       "type": "stat"
     },
     {
@@ -205,8 +227,74 @@
         "uid": "athena-metatron"
       },
       "fieldConfig": {
-        "defaults": {},
-        "overrides": []
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "temperatura_arrefecimento_c"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rpm"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "rpm"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "SUSPECT": {
+                        "index": 0,
+                        "text": "SUSPECT",
+                        "color": "#C4162A"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 10,
@@ -216,7 +304,8 @@
       },
       "id": 5,
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "targets": [
         {
@@ -240,8 +329,90 @@
         "uid": "athena-metatron"
       },
       "fieldConfig": {
-        "defaults": {},
-        "overrides": []
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pressao_oleo_bar"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "pressurebar"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "temperatura_arrefecimento_c"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rpm"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "rpm"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK": {
+                        "index": 0,
+                        "text": "OK",
+                        "color": "#1F7A1F"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -251,7 +422,8 @@
       },
       "id": 6,
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "targets": [
         {
@@ -275,7 +447,14 @@
         "uid": "athena-metatron"
       },
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
         "overrides": []
       },
       "gridPos": {
@@ -286,7 +465,20 @@
       },
       "id": 7,
       "options": {
-        "showHeader": true
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.8,
+        "barRadius": 0.1,
+        "fullHighlight": false,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
@@ -300,9 +492,9 @@
           "refId": "A"
         }
       ],
-      "title": "Contagem por cenário",
-      "description": "Agrupamento pelo campo cenario disponível; o schema não declara tipo_evento.",
-      "type": "table"
+      "title": "Eventos por cenário",
+      "description": "Comparação da contagem por cenário no período selecionado.",
+      "type": "barchart"
     },
     {
       "datasource": {
@@ -310,7 +502,16 @@
         "uid": "athena-metatron"
       },
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "min": 0,
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "Sem dados no período",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
         "overrides": []
       },
       "gridPos": {
@@ -328,7 +529,7 @@
           "fields": "",
           "values": false
         },
-        "textMode": "auto"
+        "textMode": "value"
       },
       "targets": [
         {
@@ -355,6 +556,10 @@
         "defaults": {
           "min": 0,
           "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
           "custom": {
             "drawStyle": "bars",
             "barAlignment": 0,
@@ -380,7 +585,8 @@
       "id": 9,
       "options": {
         "legend": {
-          "displayMode": "list",
+          "calcs": ["sum"],
+          "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         },
@@ -401,7 +607,7 @@
           "refId": "A"
         }
       ],
-      "title": "Histórico por hora: eventos por status e cenário",
+      "title": "Eventos por hora — status e cenário",
       "description": "Barras empilhadas com contagem horária pelo timestamp do evento. Para ver a massa de 24 horas distribuída, selecione Last 24 hours; não representa o horário real de ingestão.",
       "type": "timeseries"
     },
@@ -412,9 +618,65 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "pressurebar"
+          "unit": "pressurebar",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "leitura_bruta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Leitura por minuto"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9E9E9E"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "media_movel_30min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média móvel (30 min)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -427,11 +689,11 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "single",
-          "sort": "none"
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
@@ -442,12 +704,12 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.pressao_oleo.pressao_oleo_bar) AS pressao_oleo_bar FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
+          "rawSQL": "WITH pontos AS (SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.pressao_oleo.pressao_oleo_bar) AS leitura_bruta FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') - INTERVAL '30' MINUTE AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1), suavizado AS (SELECT time, leitura_bruta, AVG(leitura_bruta) OVER (ORDER BY to_unixtime(time) RANGE BETWEEN 1800 PRECEDING AND CURRENT ROW) AS media_movel_30min FROM pontos) SELECT time, leitura_bruta, media_movel_30min FROM suavizado WHERE time BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY time",
           "refId": "A"
         }
       ],
       "title": "Tendência — pressão do óleo",
-      "description": "Média por minuto das leituras OK. Linha de limite ainda depende da confirmação dos limites operacionais.",
+      "description": "Leitura OK por minuto (cinza) e média móvel de 30 minutos (azul). Limites operacionais ainda não foram confirmados.",
       "type": "timeseries"
     },
     {
@@ -457,9 +719,65 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "celsius"
+          "unit": "celsius",
+          "decimals": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "leitura_bruta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Leitura por minuto"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9E9E9E"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "media_movel_30min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média móvel (30 min)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -472,11 +790,11 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "single",
-          "sort": "none"
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
@@ -487,12 +805,12 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.temperatura_arrefecimento.temperatura_arrefecimento_c) AS temperatura_arrefecimento_c FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
+          "rawSQL": "WITH pontos AS (SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.temperatura_arrefecimento.temperatura_arrefecimento_c) AS leitura_bruta FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') - INTERVAL '30' MINUTE AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1), suavizado AS (SELECT time, leitura_bruta, AVG(leitura_bruta) OVER (ORDER BY to_unixtime(time) RANGE BETWEEN 1800 PRECEDING AND CURRENT ROW) AS media_movel_30min FROM pontos) SELECT time, leitura_bruta, media_movel_30min FROM suavizado WHERE time BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY time",
           "refId": "A"
         }
       ],
       "title": "Tendência — temperatura de arrefecimento",
-      "description": "Média por minuto das leituras OK. Linha de limite ainda depende da confirmação dos limites operacionais.",
+      "description": "Leitura OK por minuto (cinza) e média móvel de 30 minutos (azul). Limites operacionais ainda não foram confirmados.",
       "type": "timeseries"
     },
     {
@@ -502,9 +820,65 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "rpm"
+          "unit": "rpm",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "leitura_bruta"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Leitura por minuto"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9E9E9E"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "media_movel_30min"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Média móvel (30 min)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -517,11 +891,11 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": false
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "single",
-          "sort": "none"
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
@@ -532,12 +906,12 @@
             "region": "__default"
           },
           "format": 0,
-          "rawSQL": "SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.rpm_motor.rotacao_motor_rpm) AS rotacao_motor_rpm FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1 ORDER BY 1",
+          "rawSQL": "WITH pontos AS (SELECT date_trunc('minute', from_iso8601_timestamp(\"timestamp\")) AS time, AVG(metricas.rpm_motor.rotacao_motor_rpm) AS leitura_bruta FROM telemetria WHERE status = 'OK' AND from_iso8601_timestamp(\"timestamp\") BETWEEN from_iso8601_timestamp('${__from:date:iso}') - INTERVAL '30' MINUTE AND from_iso8601_timestamp('${__to:date:iso}') GROUP BY 1), suavizado AS (SELECT time, leitura_bruta, AVG(leitura_bruta) OVER (ORDER BY to_unixtime(time) RANGE BETWEEN 1800 PRECEDING AND CURRENT ROW) AS media_movel_30min FROM pontos) SELECT time, leitura_bruta, media_movel_30min FROM suavizado WHERE time BETWEEN from_iso8601_timestamp('${__from:date:iso}') AND from_iso8601_timestamp('${__to:date:iso}') ORDER BY time",
           "refId": "A"
         }
       ],
       "title": "Tendência — RPM",
-      "description": "Média por minuto das leituras OK. Linha de limite ainda depende da confirmação dos limites operacionais.",
+      "description": "Leitura OK por minuto (cinza) e média móvel de 30 minutos (azul). Limites operacionais ainda não foram confirmados.",
       "type": "timeseries"
     }
   ],
@@ -548,6 +922,7 @@
     "from": "now-24h",
     "to": "now"
   },
+  "timezone": "browser",
   "title": "Telemetria veicular - Athena (SEC)",
   "uid": "telemetria-athena",
   "version": 1
