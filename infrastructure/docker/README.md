@@ -34,6 +34,14 @@ do historico: rotacione chaves AWS e senhas que tenham sido versionadas antes.
 - `simulador_poison.py` carrega `telemetria_veicular.json` e publica amostras
   veiculares ao endpoint configurado em `API_URL`. Defina
   `SIMULATOR_TRANSPORT=mqtt` para usar o broker interno e `MQTT_TOPIC`.
+- O dataset cobre `normal`, `command_injection`, `data_poisoning` e `xss`.
+  `command_injection` e `xss` usam marcadores inertes: o simulador registra
+  eventos para a dashboard, mas nao executa comandos nem scripts.
+  Leituras normais sao enviadas antes dos eventos suspeitos; por padrao, o
+  simulador aguarda 60 segundos entre ciclos, alem dos 2 segundos entre
+  amostras. Ajuste `SIMULATOR_INTERVAL_SECONDS` no `.env` para mudar a pausa.
+- O simulador tenta todas as amostras do ciclo mesmo se alguma publicacao
+  falhar; ao final, encerra com erro para que o Compose possa reinicia-lo.
 - Mosquitto e suas portas ficam apenas na rede Docker interna. Os exemplos de
   telemetria legitima alimentam os indicadores de estado; os eventos
   adulterados sao classificados como `SUSPECT` e aparecem separados.
