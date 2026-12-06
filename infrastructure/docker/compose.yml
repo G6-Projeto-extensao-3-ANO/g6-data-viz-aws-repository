@@ -34,7 +34,7 @@ services:
       context: ./kali
       dockerfile: Dockerfile
     container_name: api_ingestao
-    command: ["python3", "/home/kasm-user/scripts/api_ingestao.py"]
+    entrypoint: ["python3", "/home/kasm-user/scripts/api_ingestao.py"]
     env_file:
       - ../athena/athena.env
       - .env
@@ -65,7 +65,7 @@ services:
       context: ./kali
       dockerfile: Dockerfile
     container_name: mqtt_ingestor
-    command: ["python3", "/home/kasm-user/scripts/api_ingestao.py"]
+    entrypoint: ["python3", "/home/kasm-user/scripts/api_ingestao.py"]
     env_file:
       - ../athena/athena.env
       - .env
@@ -82,7 +82,7 @@ services:
       context: ./kali
       dockerfile: Dockerfile
     container_name: simulador
-    command: ["python3", "/home/kasm-user/scripts/simulador_poison.py"]
+    entrypoint: ["python3", "/home/kasm-user/scripts/simulador_poison.py"]
     env_file:
       - ../athena/athena.env
       - .env
