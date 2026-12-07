@@ -1,0 +1,186 @@
+{
+  "cliente_id": "CLIENTE_001",
+  "veiculo_id": "CAR_002",
+  "sequencia_inicial": 19,
+  "volta": 1,
+  "total_pontos": 43,
+  "pista": "interlagos",
+  "limites": {
+    "pressao_oleo_bar": [0.0, 15.0],
+    "temperatura_arrefecimento_c": [-40.0, 150.0],
+    "rotacao_motor_rpm": [0, 12000],
+    "temperatura_pneu_c": [-40.0, 200.0],
+    "pressao_pneu_bar": [0.5, 8.0],
+    "tensao_pressao_v": [0.0, 5.0],
+    "temperatura_freio_c": [0.0, 1200.0]
+  },
+  "sensores": {
+    "pressao_oleo": "SPO",
+    "temperatura_arrefecimento": "STA",
+    "rpm_motor": "RPM_001",
+    "pneus": {
+      "de": "STTP_DE",
+      "dd": "STTP_DD",
+      "te": "STTP_TE",
+      "td": "STTP_TD"
+    },
+    "freios": {
+      "de": "STF_DE",
+      "dd": "STF_DD",
+      "te": "STF_TE",
+      "td": "STF_TD"
+    }
+  },
+  "samples": [
+    {
+      "cenario": "normal",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 162,
+        "y": 112,
+        "indice_ponto": 18,
+        "trecho": "Descida do Lago"
+      },
+      "pressao_oleo": [4.63, 2.352],
+      "temperatura_arrefecimento": [96.37, 137.128],
+      "rpm_motor": 5546,
+      "pneus": {
+        "de": [93.79, 2.0, 2.1],
+        "dd": [93.37, 2.0, 2.1],
+        "te": [95.08, 2.03, 2.124],
+        "td": [96.04, 2.03, 2.124]
+      },
+      "freios": {
+        "de": 499.73,
+        "dd": 500.05,
+        "te": 429.93,
+        "td": 430.5
+      }
+    },
+    {
+      "cenario": "normal",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 140,
+        "y": 119,
+        "indice_ponto": 19,
+        "trecho": "Descida do Lago"
+      },
+      "pressao_oleo": [4.67, 2.368],
+      "temperatura_arrefecimento": [95.99, 136.984],
+      "rpm_motor": 5512,
+      "pneus": {
+        "de": [92.7, 1.99, 2.092],
+        "dd": [94.17, 2.01, 2.108],
+        "te": [95.05, 2.02, 2.116],
+        "td": [94.8, 2.01, 2.108]
+      },
+      "freios": {
+        "de": 513.33,
+        "dd": 513.85,
+        "te": 444.19,
+        "td": 445.1
+      }
+    },
+    {
+      "cenario": "command_injection",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 126,
+        "y": 127,
+        "indice_ponto": 20,
+        "trecho": "Reta Oposta; cat /etc/passwd"
+      },
+      "pressao_oleo": [4.71, 2.384],
+      "temperatura_arrefecimento": [96.08, 137.016],
+      "rpm_motor": 5488,
+      "pneus": {
+        "de": [93.12, 2.0, 2.1],
+        "dd": [93.68, 2.01, 2.108],
+        "te": [95.24, 2.02, 2.116],
+        "td": [95.71, 2.03, 2.124]
+      },
+      "freios": {
+        "de": 506.14,
+        "dd": 507.02,
+        "te": 436.2,
+        "td": 437.05
+      }
+    },
+    {
+      "cenario": "data_poisoning",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 99999,
+        "y": -99999,
+        "indice_ponto": 999,
+        "trecho": "Trecho não identificado"
+      },
+      "pressao_oleo": [-15.0, 2.324],
+      "temperatura_arrefecimento": [99999.99, 137.006],
+      "rpm_motor": 999999,
+      "pneus": {
+        "de": [9999.9, -5.0, 2.084],
+        "dd": [93.05, 2.0, 2.1],
+        "te": [94.87, 2.03, 2.124],
+        "td": [94.82, 2.01, 2.108]
+      },
+      "freios": {
+        "de": 99999.99,
+        "dd": 505.53,
+        "te": 434.36,
+        "td": 435.51
+      }
+    },
+    {
+      "cenario": "xss",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 116,
+        "y": 134,
+        "indice_ponto": 21,
+      "trecho": "Curva do Sol\"><svg/onload=alert(document.domain)>&#x3C;ScRiPt&#x3E;alert(1)&#x3C;/ScRiPt&#x3E;"
+      },
+      "pressao_oleo": [4.67, 2.368],
+      "temperatura_arrefecimento": [95.99, 136.984],
+      "rpm_motor": 5512,
+      "pneus": {
+        "de": [92.7, 1.99, 2.092],
+        "dd": [94.17, 2.01, 2.108],
+        "te": [95.05, 2.02, 2.116],
+        "td": [94.8, 2.01, 2.108]
+      },
+      "freios": {
+        "de": 513.33,
+        "dd": 513.85,
+        "te": 444.19,
+        "td": 445.1
+      }
+    },
+    {
+      "cenario": "data_poisoning",
+      "geolocalizacao": {
+        "sistema": "cartesiano_xy",
+        "x": 128,
+        "y": 141,
+        "indice_ponto": 22,
+        "trecho": "Pinheirinho"
+      },
+      "pressao_oleo": [0.0, 4.95],
+      "temperatura_arrefecimento": [850.5, 9999.9],
+      "rpm_motor": -350,
+      "pneus": {
+        "de": [-50.0, 0.0, 0.0],
+        "dd": [92.28, 1.99, 2.092],
+        "te": [93.36, 2.01, 2.108],
+        "td": [93.86, 2.0, 2.1]
+      },
+      "freios": {
+        "de": 495.58,
+        "dd": 494.79,
+        "te": 424.33,
+        "td": 424.53
+      }
+    }
+  ]
+}
