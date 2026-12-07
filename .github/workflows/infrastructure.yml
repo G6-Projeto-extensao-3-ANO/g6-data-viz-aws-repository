@@ -51,7 +51,7 @@ jobs:
         run: |
 
           VPC_ID=$(aws cloudformation describe-stacks \
-            --stack-name g6-vpc \
+            --stack-name G6-vpc \
             --query "Stacks[0].Outputs[?OutputKey=='VpcId'].OutputValue" \
             --output text)
 
