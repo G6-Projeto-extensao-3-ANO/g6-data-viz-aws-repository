@@ -235,10 +235,10 @@ def main():
         "ATHENA_CATALOG", required_env("ATHENA_CATALOG", "AwsDataCatalog")
     )
     database = validate_identifier(
-        "ATHENA_DATABASE", required_env("ATHENA_DATABASE", "metatron_db")
+        "ATHENA_DATABASE", required_env("ATHENA_DATABASE", "g6_glue_catalog_caio_2026")
     )
     table = validate_identifier(
-        "ATHENA_TABLE", required_env("ATHENA_TABLE", "telemetria")
+        "ATHENA_TABLE", required_env("ATHENA_TABLE", "tb_raw_logs")
     )
     workgroup = required_env("ATHENA_WORKGROUP", "primary")
     output_bucket = required_env("ATHENA_OUTPUT_BUCKET", data_bucket)
