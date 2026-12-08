@@ -211,6 +211,30 @@ jobs:
             "cd $DOCKER_DIR" \
             "docker compose --profile deploy-seed build --pull api_ingestao seed_history && docker compose --profile deploy-seed run --rm seed_history"
 
+      - name: Injetar credenciais AWS no Docker
+        env:
+          AWS_ACCESS_KEY_ID_GH: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY_GH: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN_GH: ${{ secrets.AWS_SESSION_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$AWS_ACCESS_KEY_ID_GH" ] || [ -z "$AWS_SECRET_ACCESS_KEY_GH" ]; then
+            echo "::error::Credenciais AWS ausentes."
+            exit 1
+          fi
+
+          export CREDENTIALS_BASE64
+          export SECRET_BASE64
+          export TOKEN_BASE64
+
+          CREDENTIALS_BASE64=$(printf '%s' "$AWS_ACCESS_KEY_ID_GH" | base64 -w 0)
+          SECRET_BASE64=$(printf '%s' "$AWS_SECRET_ACCESS_KEY_GH" | base64 -w 0)
+          TOKEN_BASE64=$(printf '%s' "$AWS_SESSION_TOKEN_GH" | base64 -w 0)
+
+          bash "$RUNNER_TEMP/ssm_run.sh" "Injetar credenciais AWS" 300 \
+            "python3 -c 'import base64,pathlib,sys; p=pathlib.Path(\"$DOCKER_DIR/.env\"); d=dict(line.split(\"=\",1) for line in p.read_text().splitlines() if \"=\" in line); d.update({\"AWS_ACCESS_KEY_ID\":base64.b64decode(\"$CREDENTIALS_BASE64\").decode(),\"AWS_SECRET_ACCESS_KEY\":base64.b64decode(\"$SECRET_BASE64\").decode(),\"AWS_SESSION_TOKEN\":base64.b64decode(\"$TOKEN_BASE64\").decode()}); p.write_text(\"\\n\".join(k+\"=\"+v for k,v in d.items())+\"\\n\"); p.chmod(0o600)'"
+
       - name: Iniciar Docker Compose
         run: |
           # O log completo do build vai para um arquivo; só o final volta pelo SSM
