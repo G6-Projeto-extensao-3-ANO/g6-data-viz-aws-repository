@@ -7,8 +7,13 @@ datasources:
     uid: athena-metatron
     jsonData:
       authType: default
-      defaultRegion: ${AWS_DEFAULT_REGION}
-      catalog: ${ATHENA_CATALOG}
-      database: ${ATHENA_DATABASE}
-      workgroup: ${ATHENA_WORKGROUP}
-      outputLocation: ${ATHENA_OUTPUT_LOCATION}
+      defaultRegion: us-east-1
+      catalog: AwsDataCatalog
+      database: g6_glue_catalog_caio_2026
+      workgroup: g6-athena-workgroup-caio-2026
+      outputLocation: s3://g6-01-bucket-trusted/athena-results/
+    secureJsonData:
+      accessKey: $AWS_ACCESS_KEY_ID
+      secretKey: $AWS_SECRET_ACCESS_KEY
+      sessionToken: $AWS_SESSION_TOKEN
+    editable: true
