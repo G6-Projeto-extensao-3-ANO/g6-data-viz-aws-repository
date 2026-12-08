@@ -2,7 +2,23 @@
 
 set -e
 
-echo "Preparando Ambiente (Aguarde...)"
+export DEBIAN_FRONTEND=noninteractive
+
+echo "========================================="
+echo " Preparando Ambiente (Aguarde...)"
+echo "========================================="
+
+echo "[1/6] Atualizando repositórios..."
+
+apt-get update
+
+echo "[2/6] Habilitando repositório Universe..."
+
+apt-get install -y software-properties-common
+add-apt-repository -y universe
+apt-get update
+
+echo "[3/6] Instalando dependências..."
 
 apt-get install -y \
     curl \
@@ -17,12 +33,12 @@ apt-get install -y \
     python3-pip \
     python3-venv
 
+echo "[4/6] Configurando AWS SSM Agent..."
+
 systemctl enable amazon-ssm-agent || true
 systemctl start amazon-ssm-agent || true
 
-install -m 0755 -d /etc/apt/keyrings
-
-echo "Instalando Docker e Docker Compose (Aguarde...)"
+echo "[5/6] Instalando Docker e Docker Compose..."
 
 apt-get install -y \
     docker.io \
@@ -33,10 +49,12 @@ systemctl start docker
 
 usermod -aG docker ubuntu
 
-echo "Verificando Docker..."
-docker --version
+echo "[6/6] Validando instalações..."
 
-echo "Verificando Docker Compose..."
+python3 --version
+pip3 --version
+
+docker --version
 docker compose version
 
 echo "========================================="
