@@ -179,35 +179,31 @@ jobs:
             "cd $DOCKER_DIR" \
             "docker compose config --quiet"
 
-      - name: Provisionar Athena
-        run: |
-          python3 infrastructure/athena/provisionar_athena.py
-
       - name: Parar Compose antes de zerar a telemetria
         run: |
           bash "$RUNNER_TEMP/ssm_run.sh" "Parar Compose" 600 \
             "cd $DOCKER_DIR" \
             "docker compose down"
 
-      - name: Limpar dados anteriores da telemetria
-        run: |
-          set -euo pipefail
-          S3_BUCKET_NAME=$(sed -n 's/^S3_BUCKET_NAME=//p' infrastructure/docker/.env)
-          S3_BUCKET_PREFIX=$(sed -n 's/^S3_BUCKET_PREFIX=//p' infrastructure/docker/.env)
+      # - name: Limpar dados anteriores da telemetria
+      #   run: |
+      #     set -euo pipefail
+      #     S3_BUCKET_NAME=$(sed -n 's/^S3_BUCKET_NAME=//p' infrastructure/docker/.env)
+      #     S3_BUCKET_PREFIX=$(sed -n 's/^S3_BUCKET_PREFIX=//p' infrastructure/docker/.env)
 
-          if [ -z "$S3_BUCKET_NAME" ] || [ "$S3_BUCKET_PREFIX" != "raw" ]; then
-            echo "::error::Reset bloqueado: bucket ausente ou prefixo diferente do prefixo POC raw."
-            exit 1
-          fi
+      #     if [ -z "$S3_BUCKET_NAME" ] || [ "$S3_BUCKET_PREFIX" != "raw" ]; then
+      #       echo "::error::Reset bloqueado: bucket ausente ou prefixo diferente do prefixo POC raw."
+      #       exit 1
+      #     fi
 
-          TARGET="s3://${S3_BUCKET_NAME}/${S3_BUCKET_PREFIX}/"
-          if ! aws s3 rm "$TARGET" --recursive --only-show-errors; then
-            echo "::error::Falha ao limpar $TARGET; reativando os servicos sem iniciar o simulador."
-            bash "$RUNNER_TEMP/ssm_run.sh" "Recuperar Compose" 600 \
-              "cd $DOCKER_DIR" \
-              "docker compose up -d kali-lab mosquitto api_ingestao mqtt_ingestor prometheus grafana_app grafana_sec"
-            exit 1
-          fi
+      #     TARGET="s3://${S3_BUCKET_NAME}/${S3_BUCKET_PREFIX}/"
+      #     if ! aws s3 rm "$TARGET" --recursive --only-show-errors; then
+      #       echo "::error::Falha ao limpar $TARGET; reativando os servicos sem iniciar o simulador."
+      #       bash "$RUNNER_TEMP/ssm_run.sh" "Recuperar Compose" 600 \
+      #         "cd $DOCKER_DIR" \
+      #         "docker compose up -d kali-lab mosquitto api_ingestao mqtt_ingestor prometheus grafana_app grafana_sec"
+      #       exit 1
+      #     fi
 
       - name: Carregar historico simulado de 24 horas para o dev sec
         run: |
@@ -232,7 +228,6 @@ jobs:
             "echo" \
             'docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 
-      # ---------------- Hosts ----------------
       - name: Atualizar host de TIG
         env:
           AWS_SECRET_ID: ${{ vars.AWS_SECRET_ID }}
